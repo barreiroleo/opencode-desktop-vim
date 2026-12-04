@@ -8,6 +8,7 @@ import { HistoryRecall } from "./history-recall"
 import { changeWithInsert, type InsertEntry } from "./insert-record"
 import { isCommandLineKey, isEscape, toVimKey, type VimKey } from "./keys"
 import { processKey, type Step } from "./process-key"
+import { collapseChange } from "./undo-group"
 import { PutFlow } from "./put-flow"
 import { clipboardWrites } from "./registers"
 import { textObjectAlias } from "./text-objects"
@@ -100,6 +101,7 @@ export class VimeeEngine implements VimEngine {
     return this.handle(vimKey, host)
   }
 
+
   private handle(key: VimKey, host: HostEditor): { consumed: boolean } {
     if (this.vim.mode === "insert") return this.handleInsert(key, host)
     return this.handleCommand(key, host)
@@ -112,6 +114,7 @@ export class VimeeEngine implements VimEngine {
   }
 
   private leaveInsert(host: HostEditor) {
+    if (this.insert?.origin !== undefined) collapseChange(host, this.insert.origin)
     const snap = host.snapshot()
     const lastChange = this.insert ? changeWithInsert(this.insert, snap.text) : this.vim.lastChange
     const moveLeft = snap.cursor > 0 && snap.text[snap.cursor - 1] !== "\n"
@@ -230,7 +233,7 @@ export class VimeeEngine implements VimEngine {
     if (edit || cursor !== snap.cursor) host.setCursor(cursor)
     for (const text of clipboardWrites(step, host)) this.deps.clipboard.write(text).catch(() => undefined)
     this.updateFlash(before, key, step, ctx, snap.text, text)
-    this.insert = ctx.mode === "insert" ? (this.insert ?? { text, cursor, keys: ctx.pendingChange }) : undefined
+    this.insert = ctx.mode === "insert" ? (this.insert ?? { text, cursor, keys: ctx.pendingChange, origin: edit ? snap.text : undefined }) : undefined
     this.vim = { ...ctx, cursor: positionOf(text, cursor) }
     this.lastCursor = cursor
     this.redraw(text)

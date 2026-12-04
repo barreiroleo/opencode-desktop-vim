@@ -6,6 +6,8 @@ export interface InsertEntry {
   cursor: number
   /** Keys of the command that entered insert mode, e.g. `c`, `i`, `w`. */
   keys: string[]
+  /** The text before the command that entered insert mode, when that command changed it (`c`, `s`, `o`...). */
+  origin?: string
 }
 
 const KEY_FOR_CHAR: Record<string, string> = { "\n": "Enter", "\t": "Tab" }
