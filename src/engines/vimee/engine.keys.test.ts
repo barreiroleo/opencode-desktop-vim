@@ -1,0 +1,144 @@
+import { describe, expect, it } from "vitest"
+import { createRig, parseKeys, type Rig } from "./test-support"
+
+async function run(text: string, keys: string, options: { cursor?: number; mode?: "normal" | "insert" } = {}) {
+  const rig = createRig(text, options)
+  await rig.press(keys)
+  return rig
+}
+
+const cursorOf = (rig: Rig) => rig.host.snapshot().cursor
+
+describe("escape, enter and submit", () => {
+  it("does not consume Esc in normal mode with nothing pending", async () => {
+    const rig = await run("abc", "<Esc>")
+    expect(rig.passed).toEqual(["Escape"])
+  })
+
+  it.each(["2", "d", '"', "df", "di", "f"])("Esc cancels pending %s and is consumed", async (prefix) => {
+    const rig = await run("one two", `${prefix}<Esc>`)
+    expect(rig.passed).toEqual([])
+    await rig.press("x")
+    expect(rig.host.real).toBe("ne two")
+  })
+
+  it("leaves visual mode without passing Esc on", async () => {
+    const rig = await run("abc", "v<Esc>")
+    expect(rig.passed).toEqual([])
+    expect(rig.engine.mode()).toBe("normal")
+  })
+
+  it("leaves insert mode with Esc and Ctrl-[, moving the cursor left", async () => {
+    const rig = await run("abc", "A")
+    expect(rig.engine.mode()).toBe("insert")
+    await rig.press("xy<Esc>")
+    expect(rig.engine.mode()).toBe("normal")
+    expect(rig.host.real).toBe("abcxy")
+    expect(cursorOf(rig)).toBe(4)
+    await rig.press("ax<C-[>")
+    expect(rig.engine.mode()).toBe("normal")
+    expect(rig.host.real).toBe("abcxyx")
+  })
+
+  it("lets insert-mode typing and Enter through", async () => {
+    const rig = createRig("", { mode: "insert" })
+    const typed = rig.engine.handleKey(parseKeys("a")[0]!, rig.host)
+    const enter = rig.engine.handleKey(parseKeys("<CR>")[0]!, rig.host)
+    expect([typed.consumed, enter.consumed]).toEqual([false, false])
+  })
+
+  it("keeps the cursor at the start of a line when leaving insert there", async () => {
+    const rig = await run("one\ntwo", "jIx<Esc>")
+    expect(cursorOf(rig)).toBe(4)
+  })
+
+  it("submits with Enter in normal mode only when nothing is pending", async () => {
+    const rig = await run("abc", "<CR>")
+    expect(rig.host.commands).toEqual(["submit"])
+    const pending = await run("abc", "2<CR>")
+    expect(pending.host.commands).toEqual([])
+  })
+
+  it("does not handle modifier chords and ex-line keys as vim keys", async () => {
+    const rig = createRig("abc")
+    const alt = rig.engine.handleKey({ key: "x", ctrl: false, alt: true, meta: false, shift: false }, rig.host)
+    expect(alt.consumed).toBe(false)
+    await rig.press(":")
+    expect(rig.engine.mode()).toBe("normal")
+    expect(rig.host.real).toBe("abc")
+  })
+})
+
+describe("prompt history", () => {
+  it("browses with k and j on an empty prompt", async () => {
+    const rig = createRig("")
+    rig.host.history = ["first", "second"]
+    await rig.press("k")
+    expect(rig.host.real).toBe("second")
+    await rig.press("k")
+    expect(rig.host.real).toBe("first")
+    await rig.press("j")
+    expect(rig.host.real).toBe("second")
+    expect(rig.host.commands).toEqual(["history.previous", "history.previous", "history.next"])
+  })
+
+  it("stops browsing once the recalled text was edited", async () => {
+    const rig = createRig("")
+    rig.host.history = ["one\ntwo"]
+    await rig.press("kggxj")
+    expect(rig.host.commands).toEqual(["history.previous"])
+    expect(cursorOf(rig)).toBe(3)
+  })
+
+  it("moves normally in a prompt that holds typed text", async () => {
+    const rig = await run("one\ntwo", "j")
+    expect(rig.host.commands).toEqual([])
+    expect(cursorOf(rig)).toBe(4)
+  })
+})
+
+describe("yank flash and overlay", () => {
+  it("flashes the yanked text until the timer fires", async () => {
+    const rig = await run("one two", "yw")
+    expect(rig.overlay.highlights).toEqual([["yank", 0, 4]])
+  })
+
+  it("draws a block caret in normal mode and clears everything on suspend", async () => {
+    const rig = await run("abc", "l")
+    expect(rig.overlay.caretAt).toEqual(["normal", 1])
+    rig.engine.suspend()
+    expect(rig.overlay.caretAt).toBeUndefined()
+  })
+})
+
+describe("suspend", () => {
+  it("drops pending operators, visual mode and queued keys", async () => {
+    const rig = await run("one two", "2d")
+    rig.engine.suspend()
+    await rig.press("x")
+    expect(rig.host.real).toBe("ne two")
+
+    const visual = await run("abc", "v")
+    visual.engine.suspend()
+    expect(visual.engine.mode()).toBe("normal")
+  })
+
+  it("invalidates a read in flight", async () => {
+    const rig = createRig("ab")
+    rig.clipboard.value = "X"
+    const release = rig.clipboard.hold()
+    rig.engine.handleKey(parseKeys("p")[0]!, rig.host)
+    rig.engine.suspend()
+    release()
+    await new Promise((resolve) => setTimeout(resolve, 0))
+    expect(rig.host.real).toBe("ab")
+    await rig.press("x")
+    expect(rig.host.real).toBe("b")
+  })
+
+  it("stays in insert mode", async () => {
+    const rig = await run("abc", "i")
+    rig.engine.suspend()
+    expect(rig.engine.mode()).toBe("insert")
+  })
+})
