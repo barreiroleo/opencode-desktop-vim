@@ -1,0 +1,25 @@
+[data-component="composer-editor"][data-vim-mode]:not([data-vim-mode="insert"]) {
+  caret-color: transparent;
+}
+
+.vim-caret {
+  position: fixed;
+  z-index: 2147483000;
+  pointer-events: none;
+  box-sizing: border-box;
+  background: var(--text-strong, currentColor);
+  opacity: 0.55;
+  border-radius: 1px;
+}
+
+.vim-caret[hidden] {
+  display: none;
+}
+
+::highlight(vim-visual) {
+  background-color: var(--surface-interactive-weak, rgba(90, 140, 255, 0.35));
+}
+
+::highlight(vim-yank) {
+  background-color: var(--surface-warning-weak, rgba(255, 200, 0, 0.4));
+}
