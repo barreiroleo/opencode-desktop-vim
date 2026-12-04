@@ -24,6 +24,26 @@ beforeEach(() => {
 })
 
 describe("readModel", () => {
+  it("reads an editor holding only a br as empty, like the app's parser", () => {
+    editor.append(document.createElement("br"))
+    const model = readModel(editor, codec)
+    expect(model.text).toBe("")
+    expect(model.units).toEqual([])
+  })
+
+  it.each<[string, (HTMLElement | string)[]]>([
+    ["a newline in a text node", ["\n"]],
+    ["breaks and zero-width spaces", [document.createElement("br"), "​", document.createElement("br")]],
+  ])("reads %s alone as empty too", (_name, nodes) => {
+    editor.append(...nodes)
+    expect(readModel(editor, codec).units).toEqual([])
+  })
+
+  it("keeps a br that follows text", () => {
+    editor.append("a", document.createElement("br"))
+    expect(readModel(editor, codec).text).toBe("a\n")
+  })
+
   it("counts graphemes, br and pills as one unit and skips zero-width spaces", () => {
     fill()
     const model = readModel(editor, codec)

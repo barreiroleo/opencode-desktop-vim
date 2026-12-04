@@ -42,8 +42,15 @@ export function readModel(editor: HTMLElement, codec: Codec): Model {
     firstUnit.set(child, first)
     unitCount.set(child, units.length - first)
   }
+  if (isBlank(units)) units.length = 0
   return { editor, text: units.map((unit) => unit.char).join(""), units, firstUnit, unitCount }
 }
+
+/**
+ * An editor holding nothing but line breaks (and zero-width spaces, already skipped) is empty, like the app's parser
+ * reads it. Browsers leave a lone `<br>` or newline behind after the text is cleared.
+ */
+const isBlank = (units: Unit[]) => units.length > 0 && units.every((unit) => unit.char === "\n")
 
 function collectUnits(node: Node, codec: Codec, units: Unit[]) {
   if (node instanceof Text) units.push(...textUnits(node, codec))
