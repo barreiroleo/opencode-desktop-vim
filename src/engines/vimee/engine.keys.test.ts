@@ -59,10 +59,24 @@ describe("escape, enter and submit", () => {
     expect(pending.host.commands).toEqual([])
   })
 
-  it("does not handle modifier chords and ex-line keys as vim keys", async () => {
+  it("swallows Alt+character outside insert mode without running a command", async () => {
     const rig = createRig("abc")
     const alt = rig.engine.handleKey({ key: "x", ctrl: false, alt: true, meta: false, shift: false }, rig.host)
-    expect(alt.consumed).toBe(false)
+    expect(alt.consumed).toBe(true)
+    expect(rig.host.real).toBe("abc")
+  })
+
+  it("lets Alt+character and Alt+arrows reach the app in insert mode", () => {
+    const rig = createRig("abc", { mode: "insert" })
+    const base = { ctrl: false, alt: true, meta: false, shift: false }
+    expect(rig.engine.handleKey({ ...base, key: "x" }, rig.host).consumed).toBe(false)
+    rig.engine.reset()
+    rig.engine.handleKey({ ...base, key: "Escape", alt: false }, rig.host)
+    expect(rig.engine.handleKey({ ...base, key: "ArrowLeft" }, rig.host).consumed).toBe(false)
+  })
+
+  it("does not handle ex-line keys as vim keys", async () => {
+    const rig = createRig("abc")
     await rig.press(":")
     expect(rig.engine.mode()).toBe("normal")
     expect(rig.host.real).toBe("abc")

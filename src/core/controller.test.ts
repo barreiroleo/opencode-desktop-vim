@@ -116,6 +116,85 @@ describe("VimController keys", () => {
   })
 })
 
+describe("VimController typed input", () => {
+  const beforeInput = (inputType: string, target: Element = editor) => {
+    const event = new InputEvent("beforeinput", { bubbles: true, cancelable: true, inputType, data: "x" })
+    target.dispatchEvent(event)
+    return event
+  }
+
+  it.each(["insertText", "insertCompositionText", "insertReplacementText", "insertFromDrop"])(
+    "cancels %s outside insert mode",
+    (inputType) => {
+      expect(beforeInput(inputType).defaultPrevented).toBe(true)
+    },
+  )
+
+  it("leaves paste and history alone outside insert mode", () => {
+    expect(beforeInput("insertFromPaste").defaultPrevented).toBe(false)
+    expect(beforeInput("historyUndo").defaultPrevented).toBe(false)
+  })
+
+  it("lets insert mode type", () => {
+    engine.current = "insert"
+    expect(beforeInput("insertText").defaultPrevented).toBe(false)
+  })
+
+  it("lets the host adapter's own edits through in normal mode", () => {
+    editor.focus()
+    getSelection()!.selectAllChildren(editor)
+    let prevented: boolean | undefined
+    editor.addEventListener("beforeinput", (e) => (prevented = e.defaultPrevented))
+    document.execCommand = vi.fn(() => {
+      prevented = beforeInput("insertText").defaultPrevented
+      return true
+    })
+    new ComposerDomEditor(editor).replace(0, 1, "x")
+    expect(prevented).toBe(false)
+  })
+
+  it("ignores inputs outside the composer and when disabled", () => {
+    expect(beforeInput("insertText", document.body).defaultPrevented).toBe(false)
+    controller.disable()
+    expect(beforeInput("insertText").defaultPrevented).toBe(false)
+  })
+})
+
+describe("VimController composition", () => {
+  const compose = (target: Element, type: "compositionstart" | "compositionend") =>
+    target.dispatchEvent(new CompositionEvent(type, { bubbles: true }))
+
+  it("undoes what a composition typed outside insert mode", () => {
+    editor.focus()
+    const undo = vi.spyOn(ComposerDomEditor.prototype, "undo")
+    compose(editor, "compositionstart")
+    editor.append("á")
+    document.execCommand = vi.fn(() => (editor.textContent = "hello", true))
+    compose(editor, "compositionend")
+    expect(undo).toHaveBeenCalled()
+    expect(editor.textContent).toBe("hello")
+    undo.mockRestore()
+  })
+
+  it("leaves a composition in insert mode alone", () => {
+    engine.current = "insert"
+    const undo = vi.spyOn(ComposerDomEditor.prototype, "undo")
+    compose(editor, "compositionstart")
+    editor.append("á")
+    compose(editor, "compositionend")
+    expect(undo).not.toHaveBeenCalled()
+    undo.mockRestore()
+  })
+})
+
+describe("VimController AltGr", () => {
+  it("reports AltGr as a plain key, even when the platform adds Ctrl and Alt", () => {
+    keydown(editor, { key: "{", ctrlKey: true, altKey: true, modifierAltGraph: true })
+    expect(engine.keys).toEqual(["{"])
+  })
+
+})
+
 describe("VimController lifecycle", () => {
   it("binds the focused editor and rebinds when the app replaces it", () => {
     editor.focus()

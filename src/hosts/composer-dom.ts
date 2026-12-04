@@ -17,6 +17,11 @@ const synthetic = new WeakSet<Event>()
 /** Whether this event was dispatched by the host adapter, so the key controller must ignore it. */
 export const isSynthetic = (event: Event) => synthetic.has(event)
 
+let hostEdits = 0
+
+/** Whether the host adapter is editing right now, so its own input events must not be taken for the user's typing. */
+export const isHostEditing = () => hostEdits > 0
+
 const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 
 export class ComposerDomEditor implements HostEditor {
@@ -54,12 +59,20 @@ export class ComposerDomEditor implements HostEditor {
   replace(from: number, to: number, text: string): void {
     const { start, end } = planRange(this.model(), from, to)
     this.select(start, end)
-    const real = this.codec.decode(text)
+    hostEdits++
+    try {
+      this.write(from !== to, this.codec.decode(text))
+    } finally {
+      hostEdits--
+    }
+    this.win.getSelection()?.collapseToEnd()
+  }
+
+  private write(replacing: boolean, real: string) {
     if (real === "") {
-      if (from !== to) this.doc.execCommand("delete")
+      if (replacing) this.doc.execCommand("delete")
     } else if (real.includes("\n")) this.doc.execCommand("insertHTML", false, escapeHtml(real))
     else this.doc.execCommand("insertText", false, real)
-    this.win.getSelection()?.collapseToEnd()
   }
 
   encode(text: string): string {

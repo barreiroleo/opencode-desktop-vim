@@ -1,4 +1,5 @@
-import { ComposerDomEditor, isSynthetic } from "../hosts/composer-dom"
+import { ComposerDomEditor, isHostEditing, isSynthetic } from "../hosts/composer-dom"
+import { CompositionGuard } from "./composition-guard"
 import { routeKey } from "./key-policy"
 import type { Key, Mode, VimEngine } from "./ports"
 
@@ -22,13 +23,23 @@ interface Bound {
   host: ComposerDomEditor
 }
 
-const toKey = (event: KeyboardEvent): Key => ({
-  key: event.key,
-  ctrl: event.ctrlKey,
-  alt: event.altKey,
-  meta: event.metaKey,
-  shift: event.shiftKey,
-})
+/** AltGr is reported as Ctrl+Alt on some platforms. It composes characters, so it is no modifier. */
+/**
+ * Input that types text on its own: IME and dead-key composition, spelling replacement and drops. Outside insert
+ * mode it would put text into the editor behind the engine's back. Paste is not listed, since the host owns it.
+ */
+const TYPED_INPUT = new Set(["insertText", "insertCompositionText", "insertReplacementText", "insertFromDrop"])
+
+const toKey = (event: KeyboardEvent): Key => {
+  const altGr = event.getModifierState("AltGraph")
+  return {
+    key: event.key,
+    ctrl: event.ctrlKey && !altGr,
+    alt: event.altKey && !altGr,
+    meta: event.metaKey,
+    shift: event.shiftKey,
+  }
+}
 
 /**
  * Routes keys of the composer editor to the engine. The app replaces the editor element when the user navigates
@@ -37,6 +48,7 @@ const toKey = (event: KeyboardEvent): Key => ({
 export class VimController {
   private readonly win: Window
   private bound: Bound | undefined
+  private readonly composition = new CompositionGuard()
   private enabled = true
   private published: Mode
 
@@ -47,6 +59,9 @@ export class VimController {
 
   start() {
     this.win.addEventListener("keydown", this.onKeyDown, true)
+    this.win.addEventListener("beforeinput", this.onBeforeInput, true)
+    this.win.addEventListener("compositionstart", this.onCompositionStart, true)
+    this.win.addEventListener("compositionend", this.onCompositionEnd, true)
     this.win.addEventListener("focusin", this.onFocusIn, true)
     this.win.addEventListener("focusout", this.onFocusOut, true)
     this.win.addEventListener("mouseup", this.onMouseUp, true)
@@ -55,6 +70,9 @@ export class VimController {
 
   dispose() {
     this.win.removeEventListener("keydown", this.onKeyDown, true)
+    this.win.removeEventListener("beforeinput", this.onBeforeInput, true)
+    this.win.removeEventListener("compositionstart", this.onCompositionStart, true)
+    this.win.removeEventListener("compositionend", this.onCompositionEnd, true)
     this.win.removeEventListener("focusin", this.onFocusIn, true)
     this.win.removeEventListener("focusout", this.onFocusOut, true)
     this.win.removeEventListener("mouseup", this.onMouseUp, true)
@@ -171,6 +189,26 @@ export class VimController {
       this.consume(event)
     }
     this.publish()
+  }
+
+  private readonly onCompositionStart = (event: Event) => {
+    const element = this.editorOf(event.target)
+    if (!element || !this.enabled || this.deps.engine.mode() === "insert") return
+    this.composition.start(this.bind(element))
+  }
+
+  /** Composition cannot be cancelled, so what it typed outside insert mode is undone when it ends. */
+  private readonly onCompositionEnd = (event: Event) => {
+    const element = this.editorOf(event.target)
+    if (!element || !this.enabled) return
+    if (this.composition.end(this.bind(element))) this.focusEditor(element)
+    this.publish()
+  }
+
+  /** Cancels the typed input that can be cancelled outside insert mode. Composition is handled when it ends. */
+  private readonly onBeforeInput = (event: InputEvent) => {
+    if (!this.enabled || this.deps.engine.mode() === "insert" || isHostEditing()) return
+    if (this.editorOf(event.target) && TYPED_INPUT.has(event.inputType)) event.preventDefault()
   }
 
   private consume(event: Event) {

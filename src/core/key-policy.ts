@@ -25,11 +25,17 @@ const POPOVER_KEYS = new Set(["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown"])
 const ARROWS = new Set(["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"])
 const PASS: KeyRoute = { kind: "passthrough" }
 
+const isPrintable = (name: string) => [...name].length === 1
+
 const isCtrlChordForEngine = (key: Key) => key.ctrl && (key.key === "[" || key.key.toLowerCase() === "r")
 
-/** Whether the key is one the app or the browser keeps. */
+/**
+ * Whether the key is one the app or the browser keeps. Alt that produced a character is not, outside insert mode,
+ * because the engine swallows it and so no text is typed. Alt chords without a character (Alt+ArrowLeft) pass.
+ */
 function isHostChord({ key, mode, enginePending }: KeyInput): boolean {
-  if (key.meta || key.alt) return true
+  if (key.meta) return true
+  if (key.alt) return key.ctrl || mode === "insert" || !isPrintable(key.key)
   if (key.ctrl) return !isCtrlChordForEngine(key)
   if (key.key === "Tab") return key.shift || mode === "insert"
   return mode === "normal" && !enginePending && ARROWS.has(key.key)

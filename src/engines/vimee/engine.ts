@@ -8,6 +8,7 @@ import { HistoryRecall } from "./history-recall"
 import { changeWithInsert, type InsertEntry } from "./insert-record"
 import { isCommandLineKey, isEscape, toVimKey, type VimKey } from "./keys"
 import { processKey, type Step } from "./process-key"
+import { graphemes } from "../../hosts/codec"
 import { collapseChange } from "./undo-group"
 import { PutFlow } from "./put-flow"
 import { clipboardWrites } from "./registers"
@@ -93,7 +94,7 @@ export class VimeeEngine implements VimEngine {
 
   handleKey(key: Key, host: HostEditor): { consumed: boolean } {
     const vimKey = toVimKey(key)
-    if (!vimKey) return { consumed: false }
+    if (!vimKey) return { consumed: this.swallowsText(key) }
     if (this.puts.reading) {
       this.puts.enqueue(vimKey, host)
       return { consumed: true }
@@ -101,6 +102,10 @@ export class VimeeEngine implements VimEngine {
     return this.handle(vimKey, host)
   }
 
+  /** Alt+character outside insert mode must not type its character, and has no command. */
+  private swallowsText(key: Key): boolean {
+    return key.alt && !key.ctrl && !key.meta && graphemes(key.key).length === 1 && this.vim.mode !== "insert"
+  }
 
   private handle(key: VimKey, host: HostEditor): { consumed: boolean } {
     if (this.vim.mode === "insert") return this.handleInsert(key, host)
