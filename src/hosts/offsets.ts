@@ -11,6 +11,7 @@ export interface Point {
 /**
  * One caret unit: a grapheme of a text node (`start`/`end` are indices into its data, zero-width spaces
  * excluded from counting but kept inside the span), or an atomic `<br>` / mention pill (indices unused).
+ * Text, `<br>` and pills nested in unknown elements are units too, like the app's parser reads them.
  */
 export interface Unit {
   char: string
@@ -20,27 +21,37 @@ export interface Unit {
   atomic: boolean
 }
 
-/** The editor read as a flat run of units, like the app's parser: only top-level text, `<br>` and pills count. */
+/** The editor read as a flat run of units, like the app's parser: text, `<br>` and pills, also inside unknown elements. */
 export interface Model {
   editor: HTMLElement
   text: string
   units: Unit[]
   /** Index of the first unit at or after each top-level child. */
   firstUnit: Map<Node, number>
+  /** How many units each top-level child holds. */
+  unitCount: Map<Node, number>
 }
 
 export function readModel(editor: HTMLElement, codec: Codec): Model {
   const units: Unit[] = []
   const firstUnit = new Map<Node, number>()
+  const unitCount = new Map<Node, number>()
   for (const child of Array.from(editor.childNodes)) {
-    firstUnit.set(child, units.length)
-    if (child instanceof Text) units.push(...textUnits(child, codec))
-    else if (child instanceof HTMLElement) {
-      if (child.tagName === "BR") units.push(atom("\n", child))
-      else if (child.dataset.mention) units.push(atom(codec.pill(child, child.textContent ?? ""), child))
-    }
+    const first = units.length
+    collectUnits(child, codec, units)
+    firstUnit.set(child, first)
+    unitCount.set(child, units.length - first)
   }
-  return { editor, text: units.map((unit) => unit.char).join(""), units, firstUnit }
+  return { editor, text: units.map((unit) => unit.char).join(""), units, firstUnit, unitCount }
+}
+
+function collectUnits(node: Node, codec: Codec, units: Unit[]) {
+  if (node instanceof Text) units.push(...textUnits(node, codec))
+  else if (node instanceof HTMLElement) {
+    if (node.tagName === "BR") units.push(atom("\n", node))
+    else if (node.dataset.mention) units.push(atom(codec.pill(node, node.textContent ?? ""), node))
+    else for (const child of Array.from(node.childNodes)) collectUnits(child, codec, units)
+  }
 }
 
 const atom = (char: string, node: Node): Unit => ({ char, node, start: 0, end: 0, atomic: true })
@@ -67,22 +78,24 @@ function textUnits(node: Text, codec: Codec): Unit[] {
 
 const indexIn = (parent: Node, child: Node) => Array.prototype.indexOf.call(parent.childNodes, child) as number
 
-function before(model: Model, unit: Unit): Point {
-  return unit.atomic ? { node: model.editor, offset: indexIn(model.editor, unit.node) } : { node: unit.node, offset: unit.start }
+function before(unit: Unit): Point {
+  const parent = unit.node.parentNode!
+  return unit.atomic ? { node: parent, offset: indexIn(parent, unit.node) } : { node: unit.node, offset: unit.start }
 }
 
-function after(model: Model, unit: Unit): Point {
-  return unit.atomic ? { node: model.editor, offset: indexIn(model.editor, unit.node) + 1 } : { node: unit.node, offset: unit.end }
+function after(unit: Unit): Point {
+  const parent = unit.node.parentNode!
+  return unit.atomic ? { node: parent, offset: indexIn(parent, unit.node) + 1 } : { node: unit.node, offset: unit.end }
 }
 
 /** Where a collapsed caret at `offset` goes, following the app's setCursorPosition: after a `<br>` it enters the next text. */
 export function caretPoint(model: Model, offset: number): Point {
   const prev = model.units[offset - 1]
   const next = model.units[offset]
-  if (prev && !prev.atomic) return after(model, prev)
-  if (prev && prev.char === "\n" && next && !next.atomic) return before(model, next)
-  if (prev) return after(model, prev)
-  return next ? before(model, next) : { node: model.editor, offset: 0 }
+  if (prev && !prev.atomic) return after(prev)
+  if (prev && prev.char === "\n" && next && !next.atomic) return before(next)
+  if (prev) return after(prev)
+  return next ? before(next) : { node: model.editor, offset: 0 }
 }
 
 /**
@@ -94,7 +107,7 @@ export function planRange(model: Model, from: number, to: number): { start: Poin
   const a = Math.min(Math.max(from, 0), count)
   const b = Math.min(Math.max(to, a), count)
   if (a === b) return { start: caretPoint(model, a), end: caretPoint(model, a) }
-  return { start: before(model, model.units[a]!), end: after(model, model.units[b - 1]!) }
+  return { start: before(model.units[a]!), end: after(model.units[b - 1]!) }
 }
 
 /**
@@ -110,8 +123,7 @@ export function offsetOfPoint(model: Model, node: Node, offset: number): number 
   if (!top) return undefined
   const base = model.firstUnit.get(top) ?? 0
   if (top instanceof Text) return base + unitsEndingBefore(model.units, base, top, offset)
-  const isAtom = model.units[base]?.node === top
-  return base + (isAtom && offset > 0 ? 1 : 0)
+  return base + (offset > 0 ? (model.unitCount.get(top) ?? 0) : 0)
 }
 
 function topLevelAncestor(editor: HTMLElement, node: Node): Node | undefined {

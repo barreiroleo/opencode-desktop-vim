@@ -32,9 +32,41 @@ describe("readModel", () => {
     expect(codec.decode(model.text)).toBe("ab😀\nc@fd")
   })
 
-  it("ignores unknown elements", () => {
+  it("counts unknown elements by their content, like the app's parser", () => {
+    const wrapper = document.createElement("div")
+    wrapper.append("x😀", document.createElement("br"), pill("@f"))
+    editor.append("a", wrapper, "b")
+    const model = readModel(editor, codec)
+    expect(model.units).toHaveLength(6) // a x 😀 \n pill b
+    expect(model.text[3]).toBe("\n")
+    expect(model.unitCount.get(wrapper)).toBe(4)
+  })
+
+  it("counts an empty unknown element as nothing", () => {
     editor.append("a", document.createElement("i"), "b")
     expect(readModel(editor, codec).units).toHaveLength(2)
+  })
+})
+
+describe("unknown elements", () => {
+  let wrapper: HTMLElement
+  beforeEach(() => {
+    wrapper = document.createElement("div")
+    wrapper.append("xy", document.createElement("br"), pill("@f"))
+    editor.append("a", wrapper, "b")
+  })
+
+  it("places a caret inside the element before or after all its content", () => {
+    const model = readModel(editor, codec)
+    expect(offsetOfPoint(model, wrapper.firstChild!, 0)).toBe(1)
+    expect(offsetOfPoint(model, wrapper.firstChild!, 1)).toBe(5)
+  })
+
+  it("plans ranges inside the element using the nested parent", () => {
+    const model = readModel(editor, codec)
+    const { start, end } = planRange(model, 3, 5)
+    expect(start).toEqual({ node: wrapper, offset: 1 })
+    expect(end).toEqual({ node: wrapper, offset: 3 })
   })
 })
 
