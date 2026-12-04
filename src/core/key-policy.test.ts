@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest"
+import { routeKey, type KeyInput, type KeyRoute } from "./key-policy"
+import type { Key, Mode } from "./ports"
+
+const press = (key: string, mods: Partial<Key> = {}): Key => ({
+  key,
+  ctrl: false,
+  alt: false,
+  meta: false,
+  shift: false,
+  ...mods,
+})
+
+const input = (key: Key, over: Partial<KeyInput> = {}): KeyInput => ({
+  key,
+  synthetic: false,
+  composing: false,
+  keyCode: 0,
+  enabled: true,
+  mode: "normal",
+  enginePending: false,
+  popoverOpen: false,
+  ...over,
+})
+
+const ENGINE: KeyRoute = { kind: "engine" }
+const PASS: KeyRoute = { kind: "passthrough" }
+
+describe("routeKey", () => {
+  it.each<[string, KeyInput, KeyRoute]>([
+    ["synthetic events are ignored", input(press("j"), { synthetic: true }), { kind: "ignore" }],
+    ["disabled passes everything", input(press("j"), { enabled: false }), PASS],
+    ["IME composing passes", input(press("a"), { composing: true, mode: "insert" }), PASS],
+    ["keyCode 229 passes", input(press("a"), { keyCode: 229 }), PASS],
+    ["a plain key goes to the engine", input(press("j")), ENGINE],
+    ["Escape in insert goes to the engine", input(press("Escape"), { mode: "insert" }), ENGINE],
+    ["Ctrl-r goes to the engine", input(press("r", { ctrl: true })), ENGINE],
+    ["Ctrl-[ goes to the engine", input(press("[", { ctrl: true }), { mode: "insert" }), ENGINE],
+    ["other Ctrl chords pass", input(press("c", { ctrl: true })), PASS],
+    ["Ctrl chords pass in insert", input(press("a", { ctrl: true }), { mode: "insert" }), PASS],
+    ["Meta passes", input(press("k", { meta: true })), PASS],
+    ["Alt passes", input(press("b", { alt: true }), { mode: "visual" }), PASS],
+    ["Shift+Tab passes in any mode", input(press("Tab", { shift: true }), { mode: "visual" }), PASS],
+    ["Tab passes in insert", input(press("Tab"), { mode: "insert" }), PASS],
+    ["Tab in normal goes to the engine", input(press("Tab")), ENGINE],
+    ["arrows pass in normal when idle", input(press("ArrowLeft")), PASS],
+    ["arrows go to the engine while pending", input(press("ArrowLeft"), { enginePending: true }), ENGINE],
+    ["arrows go to the engine in visual", input(press("ArrowLeft"), { mode: "visual" }), ENGINE],
+  ])("%s", (_name, given, expected) => {
+    expect(routeKey(given)).toEqual(expected)
+  })
+})
+
+describe("routeKey with the suggestion popover open", () => {
+  const open = (key: Key, mode: Mode, over: Partial<KeyInput> = {}) =>
+    routeKey(input(key, { popoverOpen: true, mode, ...over }))
+
+  it.each<Mode>(["normal", "insert", "visual"])("Escape, Enter, Tab and vertical arrows pass in %s", (mode) => {
+    for (const key of ["Escape", "Enter", "Tab", "ArrowUp", "ArrowDown"]) expect(open(press(key), mode)).toEqual(PASS)
+  })
+
+  it("moves the selection with j and k in normal mode", () => {
+    expect(open(press("j"), "normal")).toEqual({ kind: "dispatch", command: "suggestion.next" })
+    expect(open(press("k"), "normal")).toEqual({ kind: "dispatch", command: "suggestion.previous" })
+  })
+
+  it("leaves j and k to the engine when it is not idle normal mode", () => {
+    expect(open(press("j"), "normal", { enginePending: true })).toEqual(ENGINE)
+    expect(open(press("j"), "visual")).toEqual(ENGINE)
+  })
+
+  it("keeps the engine for other keys", () => {
+    expect(open(press("w"), "normal")).toEqual(ENGINE)
+  })
+})

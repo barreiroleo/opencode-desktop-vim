@@ -3,6 +3,7 @@
 ## opencode-vim
 
 `src/hosts/codec.ts` adapts the grapheme codec from opencode-vim (`src/vim/graphemes.ts`).
+`src/core/key-policy.ts` adapts its key routing (`passThroughKey` in `src/plugin.tsx`).
 Files in `src/engines/vimee/` adapt its `src/vim/vimee.ts` and `src/vim/text-objects.ts` (the vimee adapter design,
 text objects, word and operator fixes, dot-repeat recording) and the Neovim parity approach of
 `test/integration/reference.test.ts`. Each adapted file says so in its header.
