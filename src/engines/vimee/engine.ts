@@ -5,17 +5,18 @@ import { MotionBuffer, clampNormal, offsetOf, positionOf } from "./buffer"
 import { ColumnMemory } from "./column"
 import { minimalEdit } from "./diff"
 import { HistoryRecall } from "./history-recall"
-import { changeWithInsert, type InsertEntry } from "./insert-record"
+import { Drawer, YANK_FLASH_MS } from "./drawer"
+import { leaveInsert, undoRedo, type Landed } from "./host-steps"
+import type { InsertEntry } from "./insert-record"
 import { isCommandLineKey, isEscape, toVimKey, type VimKey } from "./keys"
 import { processKey, type Step } from "./process-key"
 import { graphemes } from "../../hosts/codec"
-import { collapseChange } from "./undo-group"
 import { PutFlow } from "./put-flow"
 import { clipboardWrites } from "./registers"
 import { textObjectAlias } from "./text-objects"
-import { flashSpan, render, type Span } from "./view"
+import { flashSpan } from "./view"
 
-export const YANK_FLASH_MS = 250
+export { YANK_FLASH_MS }
 
 export interface VimeeDeps {
   clipboard: Clipboard
@@ -27,22 +28,17 @@ export interface VimeeDeps {
 
 const MODES = new Set<string>(["normal", "insert", "visual", "visual-line"])
 
-const defaultSchedule = (fn: () => void, ms: number) => {
-  const timer = setTimeout(fn, ms)
-  return () => clearTimeout(timer)
-}
-
 export class VimeeEngine implements VimEngine {
   private vim: VimContext
   private insert: InsertEntry | undefined
   private readonly column = new ColumnMemory()
   private readonly recall = new HistoryRecall()
   private readonly puts: PutFlow
-  private flash: { span: Span; cancel: () => void } | undefined
+  private readonly drawer: Drawer
   private lastCursor = -1
-  private lastText = ""
 
   constructor(private readonly deps: VimeeDeps) {
+    this.drawer = new Drawer(deps.overlay, () => this.vim, deps.schedule)
     this.puts = new PutFlow(deps.clipboard, {
       setRegister: (text) => (this.vim = { ...this.vim, register: text }),
       execute: (key, host, snap) => this.execute(key, host, snap),
@@ -84,12 +80,11 @@ export class VimeeEngine implements VimEngine {
 
   private resetTo(mode: Mode) {
     this.puts.cancel()
-    this.cancelFlash()
     this.vim = { ...resetContext(this.vim), mode }
     this.insert = undefined
     this.column.reset()
     this.recall.clear()
-    this.deps.overlay.clear()
+    this.drawer.clear()
   }
 
   handleKey(key: Key, host: HostEditor): { consumed: boolean } {
@@ -119,23 +114,16 @@ export class VimeeEngine implements VimEngine {
   }
 
   private leaveInsert(host: HostEditor) {
-    if (this.insert?.origin !== undefined) collapseChange(host, this.insert.origin)
-    const snap = host.snapshot()
-    const lastChange = this.insert ? changeWithInsert(this.insert, snap.text) : this.vim.lastChange
-    const moveLeft = snap.cursor > 0 && snap.text[snap.cursor - 1] !== "\n"
-    const cursor = clampNormal(snap.text, moveLeft ? snap.cursor - 1 : snap.cursor)
-    if (cursor !== snap.cursor) host.setCursor(cursor)
+    this.land(leaveInsert(host, this.vim, this.insert))
     this.insert = undefined
-    this.vim = {
-      ...resetContext(this.vim),
-      mode: "normal",
-      cursor: positionOf(snap.text, cursor),
-      lastChange,
-      pendingChange: [],
-    }
-    this.lastCursor = cursor
+  }
+
+  /** Adopts the state a host-driven step left behind and redraws. */
+  private land(landed: Landed) {
+    this.vim = landed.vim
+    this.lastCursor = landed.cursor
     this.column.reset()
-    this.redraw(snap.text)
+    this.drawer.redraw(landed.text)
   }
 
   private handleCommand(key: VimKey, host: HostEditor): { consumed: boolean } {
@@ -201,16 +189,7 @@ export class VimeeEngine implements VimEngine {
   }
 
   private undoRedo(redo: boolean, host: HostEditor): { consumed: boolean } {
-    for (let count = this.vim.count || 1; count > 0; count--) {
-      if (!(redo ? host.redo() : host.undo())) break
-    }
-    const snap = host.snapshot()
-    const cursor = clampNormal(snap.text, snap.cursor)
-    if (cursor !== snap.cursor) host.setCursor(cursor)
-    this.vim = { ...resetContext(this.vim), cursor: positionOf(snap.text, cursor) }
-    this.lastCursor = cursor
-    this.column.reset()
-    this.redraw(snap.text)
+    this.land(undoRedo(host, this.vim, redo))
     return { consumed: true }
   }
 
@@ -252,25 +231,10 @@ export class VimeeEngine implements VimEngine {
 
   private updateFlash(before: VimContext, key: string, step: Step, ctx: VimContext, oldText: string, text: string) {
     const span = flashSpan(before, key, step, ctx, oldText, text)
-    if (!span) return
-    this.cancelFlash()
-    this.flash = { span, cancel: (this.deps.schedule ?? defaultSchedule)(() => this.endFlash(), YANK_FLASH_MS) }
-  }
-
-  private endFlash() {
-    this.flash = undefined
-    this.redraw(this.lastText)
-  }
-
-  private cancelFlash() {
-    this.flash?.cancel()
-    this.flash = undefined
+    if (span) this.drawer.startFlash(span)
   }
 
   private redraw(text: string) {
-    this.lastText = text
-    const mode = this.vim.mode as Mode
-    if (mode !== "normal") this.cancelFlash()
-    render(this.deps.overlay, { mode, text, cursor: this.vim.cursor, anchor: this.vim.visualAnchor, yank: this.flash?.span })
+    this.drawer.redraw(text)
   }
 }
