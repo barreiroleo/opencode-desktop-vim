@@ -31,6 +31,13 @@ describe("ComposerDomEditor", () => {
     expect(exec).toHaveBeenLastCalledWith("insertHTML", false, "&lt;\nb")
   })
 
+  it("adds a placeholder newline when a trailing newline ends the editor, so typing lands after it", () => {
+    host.replace(3, 3, "\n")
+    expect(exec).toHaveBeenLastCalledWith("insertHTML", false, "\n\n")
+    host.replace(1, 1, "\n")
+    expect(exec).toHaveBeenLastCalledWith("insertHTML", false, "\n")
+  })
+
   it("setCursor and snapshot agree on grapheme offsets", () => {
     host.setCursor(2)
     expect(host.snapshot()).toEqual({ text: host.snapshot().text, cursor: 2 })

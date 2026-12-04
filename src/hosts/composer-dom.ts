@@ -24,6 +24,12 @@ export const isHostEditing = () => hostEdits > 0
 
 const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
 
+/**
+ * A newline at the very end of a contenteditable is not a line the caret can enter: typed text lands before it.
+ * The app's own Shift+Enter inserts a second newline there, which the browser drops once something is typed.
+ */
+const withLineBreakPlaceholder = (real: string, atEnd: boolean) => (atEnd && real.endsWith("\n") ? real + "\n" : real)
+
 export class ComposerDomEditor implements HostEditor {
   private readonly codec = new Codec()
   private composing = false
@@ -57,11 +63,12 @@ export class ComposerDomEditor implements HostEditor {
   }
 
   replace(from: number, to: number, text: string): void {
-    const { start, end } = planRange(this.model(), from, to)
+    const model = this.model()
+    const { start, end } = planRange(model, from, to)
     this.select(start, end)
     hostEdits++
     try {
-      this.write(from !== to, this.codec.decode(text))
+      this.write(from !== to, withLineBreakPlaceholder(this.codec.decode(text), to >= model.units.length))
     } finally {
       hostEdits--
     }
