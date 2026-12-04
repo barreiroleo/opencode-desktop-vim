@@ -54,11 +54,37 @@ export class VimeeEngine implements VimEngine {
     return this.vim.mode as Mode
   }
 
+  pending(): boolean {
+    return !this.isIdle()
+  }
+
+  /** Insert typing is native, so a first insert that began before any key needs its entry snapshot taken here. */
+  focus(host: HostEditor): void {
+    const snap = host.snapshot()
+    if (this.vim.mode === "insert") {
+      this.insert = { text: snap.text, cursor: snap.cursor, keys: [] }
+      return
+    }
+    this.syncFromHost(snap.text, snap.cursor)
+    const cursor = clampNormal(snap.text, snap.cursor)
+    if (cursor !== snap.cursor) host.setCursor(cursor)
+    this.lastCursor = cursor
+    this.redraw(snap.text)
+  }
+
   suspend(): void {
+    this.resetTo(this.vim.mode === "insert" ? "insert" : "normal")
+  }
+
+  reset(): void {
+    this.resetTo(this.deps.defaultMode ?? "insert")
+  }
+
+  private resetTo(mode: Mode) {
     this.puts.cancel()
     this.cancelFlash()
-    const mode = this.vim.mode === "insert" ? "insert" : "normal"
     this.vim = { ...resetContext(this.vim), mode }
+    this.insert = undefined
     this.column.reset()
     this.recall.clear()
     this.deps.overlay.clear()

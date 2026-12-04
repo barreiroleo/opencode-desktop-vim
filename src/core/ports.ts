@@ -45,5 +45,12 @@ export interface Overlay {
 export interface VimEngine {
   handleKey(key: Key, host: HostEditor): { consumed: boolean }
   mode(): Mode
+  /** An operator, count or register is waiting for more keys. */
+  pending(): boolean
+  /** The editor gained focus, or the user moved the caret. Re-reads it, redraws, and starts recording a first insert. */
+  focus(host: HostEditor): void
+  /** The editor lost focus. */
   suspend(): void
+  /** Forgets all state and returns to the default mode. */
+  reset(): void
 }
