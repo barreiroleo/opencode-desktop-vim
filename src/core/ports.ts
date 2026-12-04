@@ -25,6 +25,10 @@ export interface HostEditor {
   redo(): boolean
   dispatch(cmd: HostCommand): void
   status(): { composing: boolean; popoverOpen: boolean }
+  /** Real text to snapshot units, with the editor's own codec. Needed to paste clipboard text. */
+  encode(text: string): string
+  /** Snapshot units back to real text (pills become their label). Needed to copy yanked text. */
+  decode(text: string): string
 }
 
 export interface Clipboard {

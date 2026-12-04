@@ -62,6 +62,14 @@ export class ComposerDomEditor implements HostEditor {
     this.win.getSelection()?.collapseToEnd()
   }
 
+  encode(text: string): string {
+    return this.codec.encode(text)
+  }
+
+  decode(text: string): string {
+    return this.codec.decode(text)
+  }
+
   setCursor(offset: number): void {
     const point = caretPoint(this.model(), offset)
     this.select(point, point)
