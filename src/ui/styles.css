@@ -17,7 +17,8 @@
 }
 
 ::highlight(vim-visual) {
-  background-color: var(--surface-interactive-weak, rgba(90, 140, 255, 0.35));
+  /* The app has no selection colour variable. Its accent reads on light and dark themes, unlike the pale surface tokens. */
+  background-color: color-mix(in srgb, var(--v2-background-bg-accent, #3b82f6) 35%, transparent);
 }
 
 ::highlight(vim-yank) {
