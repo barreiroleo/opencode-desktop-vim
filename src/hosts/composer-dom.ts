@@ -1,0 +1,102 @@
+import type { HostCommand, HostEditor, Snapshot } from "../core/ports"
+import { Codec } from "./codec"
+import { caretPoint, offsetOfPoint, planRange, readModel, type Model, type Point } from "./offsets"
+
+const SUGGESTIONS = '[data-component="composer-suggestions"]'
+
+const KEYS: Record<HostCommand, string> = {
+  submit: "Enter",
+  "history.previous": "ArrowUp",
+  "history.next": "ArrowDown",
+  "suggestion.next": "ArrowDown",
+  "suggestion.previous": "ArrowUp",
+}
+
+const synthetic = new WeakSet<Event>()
+
+/** Whether this event was dispatched by the host adapter, so the key controller must ignore it. */
+export const isSynthetic = (event: Event) => synthetic.has(event)
+
+const escapeHtml = (text: string) => text.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;")
+
+export class ComposerDomEditor implements HostEditor {
+  private readonly codec = new Codec()
+  private composing = false
+  private readonly onStart = () => (this.composing = true)
+  private readonly onEnd = () => (this.composing = false)
+
+  constructor(
+    private readonly editor: HTMLElement,
+    private readonly doc: Document = editor.ownerDocument,
+    private readonly win: Window = doc.defaultView!,
+  ) {
+    editor.addEventListener("compositionstart", this.onStart)
+    editor.addEventListener("compositionend", this.onEnd)
+  }
+
+  dispose() {
+    this.editor.removeEventListener("compositionstart", this.onStart)
+    this.editor.removeEventListener("compositionend", this.onEnd)
+  }
+
+  private model(): Model {
+    return readModel(this.editor, this.codec)
+  }
+
+  snapshot(): Snapshot {
+    const model = this.model()
+    const selection = this.win.getSelection()
+    const focus = selection?.focusNode
+    const cursor = focus ? offsetOfPoint(model, focus, selection.focusOffset) : undefined
+    return { text: model.text, cursor: cursor ?? model.units.length }
+  }
+
+  replace(from: number, to: number, text: string): void {
+    const { start, end } = planRange(this.model(), from, to)
+    this.select(start, end)
+    const real = this.codec.decode(text)
+    if (real === "") {
+      if (from !== to) this.doc.execCommand("delete")
+    } else if (real.includes("\n")) this.doc.execCommand("insertHTML", false, escapeHtml(real))
+    else this.doc.execCommand("insertText", false, real)
+    this.win.getSelection()?.collapseToEnd()
+  }
+
+  setCursor(offset: number): void {
+    const point = caretPoint(this.model(), offset)
+    this.select(point, point)
+  }
+
+  undo(): boolean {
+    return this.history("undo")
+  }
+
+  redo(): boolean {
+    return this.history("redo")
+  }
+
+  dispatch(cmd: HostCommand): void {
+    const event = new KeyboardEvent("keydown", { key: KEYS[cmd], bubbles: true, cancelable: true })
+    synthetic.add(event)
+    this.editor.dispatchEvent(event)
+  }
+
+  status() {
+    return { composing: this.composing, popoverOpen: this.doc.querySelector(SUGGESTIONS) !== null }
+  }
+
+  private history(command: "undo" | "redo"): boolean {
+    const before = this.model().text
+    this.doc.execCommand(command)
+    return this.model().text !== before
+  }
+
+  private select(start: Point, end: Point) {
+    const range = this.doc.createRange()
+    range.setStart(start.node, start.offset)
+    range.setEnd(end.node, end.offset)
+    const selection = this.win.getSelection()
+    selection?.removeAllRanges()
+    selection?.addRange(range)
+  }
+}
