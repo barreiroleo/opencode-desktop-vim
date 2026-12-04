@@ -1,0 +1,45 @@
+export type Mode = "normal" | "insert" | "visual" | "visual-line"
+
+export interface Key {
+  key: string
+  ctrl: boolean
+  alt: boolean
+  meta: boolean
+  shift: boolean
+}
+
+export type HostCommand = "submit" | "history.previous" | "history.next" | "suggestion.next" | "suggestion.previous"
+
+/** Text encoded so every grapheme and every mention pill is exactly one unit. */
+export interface Snapshot {
+  text: string
+  cursor: number
+}
+
+export interface HostEditor {
+  snapshot(): Snapshot
+  /** Offsets in encoded units. Must be one native undo step. */
+  replace(from: number, to: number, text: string): void
+  setCursor(offset: number): void
+  undo(): boolean
+  redo(): boolean
+  dispatch(cmd: HostCommand): void
+  status(): { composing: boolean; popoverOpen: boolean }
+}
+
+export interface Clipboard {
+  read(): Promise<string>
+  write(text: string): Promise<void>
+}
+
+export interface Overlay {
+  caret(mode: Mode, offset: number): void
+  highlight(kind: "visual" | "yank", from: number, to: number): void
+  clear(): void
+}
+
+export interface VimEngine {
+  handleKey(key: Key, host: HostEditor): { consumed: boolean }
+  mode(): Mode
+  suspend(): void
+}
