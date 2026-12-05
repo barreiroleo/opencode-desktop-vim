@@ -1,12 +1,12 @@
 # opencode-desktop-vim
 
-Modal Vim editing in the prompt of OpenCode Desktop. Normal, insert, visual (character, line, block) modes, operators and text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search, running on the Vim emulation of [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
+Vim editing for the prompt of OpenCode Desktop. It has normal, insert and visual modes (character, line and block), operators, text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search. The Vim behaviour comes from [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
 
-It is a GUI plugin, so it only works in the Desktop app. The GUI plugin API is experimental.
+This is a GUI plugin built on the experimental plugin API, so it only works in the Desktop app. See [Status](#status).
 
 ## Requirements
 
-- OpenCode Desktop 2.4.3 or newer, with the experimental GUI plugins API (`exports["./gui-experimental"]`).
+- OpenCode Desktop 2.4.3 or newer.
 - Node and npm to build it.
 
 ## Install
@@ -16,17 +16,15 @@ npm install
 npm run build
 ```
 
-Add the project directory to `plugins` in `~/.config/opencode/opencode.json` (or `opencode.jsonc`) and restart the OpenCode server, which reads the config at startup:
+Add the project directory to `plugins` in `~/.config/opencode/opencode.json` and restart the OpenCode server.
 
 ```jsonc
 { "plugins": ["/path/to/opencode-desktop-vim"] }
 ```
 
-`npm run watch` rebuilds on every change and the GUI reloads the bundle.
-
 ## Options
 
-Use the object form of a plugin entry to pass options. They may sit under a `vim` key or directly in `options`.
+Pass options with the object form of the plugin entry.
 
 ```jsonc
 {
@@ -46,71 +44,96 @@ Use the object form of a plugin entry to pass options. They may sit under a `vim
 
 | Option | Default | Meaning |
 | --- | --- | --- |
-| `composer.modeIndicator` | `true` | The mode and the pending keys at the right end of the composer toolbar. |
-| `composer.modeBorder` | `true` | A coloured border on the composer's left edge for the mode. |
-| `statusBar` | `false` | A window-wide bar at the bottom with the mode and the pending keys. It shows only while a composer is on screen, and takes the command line and the messages instead of the bar above the composer. |
+| `composer.modeIndicator` | `true` | Shows the mode and the pending keys at the right end of the composer toolbar. |
+| `composer.modeBorder` | `true` | Colors the left edge of the composer by mode. |
+| `statusBar` | `false` | Shows a bar at the bottom of the window with the mode and the pending keys. It also takes the command line and messages from the bar above the composer. |
 
-The options are independent. With all of them off, the block caret still shows the mode.
-Only booleans are valid. An invalid value logs a warning and uses the default, and unknown keys are ignored.
+Values must be booleans. An invalid value logs a warning and falls back to the default.
 
-## Turning it on and off
+## Toggle
 
-Run `/vim` in the prompt, or "Toggle Vim mode" in the command palette. The choice is stored globally and survives restarts. With Vim off the plugin does not touch any key.
+Run `/vim` in the prompt, or "Toggle Vim mode" in the command palette. The choice persists across restarts. With Vim off, the plugin does not touch any key.
 
-## What it supports
+## Features
 
 - Motions, counts, operators (`d c y < > g~ gu gU`), text objects, `.` repeat, `u` and `Ctrl-R`.
-- Visual, visual line and visual block (`I`, `A`, `c`, `d`, `y`, `o`, `gv`).
-- Registers, marks, macros (`q`, `@`). The unnamed register mirrors the system clipboard, so `p` and `P` paste what you copied elsewhere and yanks reach other apps.
-- `:` ex commands that edit text (`:s`, `:d`, `:%s`, ranges, line numbers) and `/`, `?`, `n`, `N`, `*`, `#`.
-- The command line has caret editing (arrows, Home, End, Ctrl-U, Ctrl-W), history with Up, Down, Ctrl-P and Ctrl-N, and Vim's messages. They show in a bar above the composer that only appears while there is something to say, or in the status bar when that is on.
-- Insert-mode chords: Ctrl-W, Ctrl-U, Ctrl-H, Ctrl-T, Ctrl-D, Ctrl-R {register}, Ctrl-O, Ctrl-J (line break).
-- Ctrl-D, Ctrl-U, Ctrl-F, Ctrl-B move the caret by prompt lines.
-- A mouse drag or a double click becomes a visual selection.
-- Block caret, yank flash, a colour border on the composer's left edge for the mode (insert green, normal amber, visual pink, command line blue), and the mode with the pending keys (`2d`, `"a`...) at the right end of the toolbar, next to the send button.
+- Visual, visual line and visual block modes.
+- Registers, marks and macros. The unnamed register mirrors the system clipboard.
+- Ex commands that edit text (`:s`, `:d`, `:%s`, ranges), plus `/`, `?`, `n`, `N`, `*` and `#`.
+- A command line with caret editing, history and Vim's messages.
+- Insert-mode chords: `Ctrl-W`, `Ctrl-U`, `Ctrl-H`, `Ctrl-T`, `Ctrl-D`, `Ctrl-R {register}`, `Ctrl-O` and `Ctrl-J` (line break).
+- Mouse drag and double click create a visual selection.
+- Block caret, yank flash, and a mode color on the composer's left edge (insert green, normal orange, visual purple, command line blue).
 
-## How it behaves inside OpenCode
+## Behaviour in OpenCode
 
-- **Esc** in normal mode with nothing pending goes to the app, so it interrupts a running session. Esc in any other state only cancels the pending command or mode.
-- **Enter** in normal mode submits the prompt. In insert mode it is the app's own Enter. Enter in a command line runs it.
-- **j** and **k** browse the prompt history while the prompt is empty or still shows a recalled entry. With a suggestion popover open, they move its selection.
-- The suggestion popover, IME composition and Alt, Meta and unrelated Ctrl chords pass through to the app untouched.
-- Ctrl chords Vim uses are claimed: Ctrl-R, Ctrl-J, Ctrl-V, Ctrl-N, Ctrl-P, Ctrl-D, Ctrl-U, Ctrl-F, Ctrl-B, Ctrl-E, Ctrl-Y and the insert chords above. Ctrl-A and similar do nothing instead of selecting all.
-- Edits go through the editor's native editing, so each Vim change is one native undo step and the submitted text is the editor text.
+- `Esc` in normal mode with nothing pending goes to the app, so it interrupts a running session. In any other state it only cancels the pending command or the mode.
+- `Enter` in normal mode submits the prompt. In insert mode it is the app's own `Enter`. In a command line it runs the command.
+- `j` and `k` browse the prompt history while the prompt is empty or shows a recalled entry. With a suggestion popover open, they move its selection.
+- The suggestion popover, IME composition and unrelated `Alt`, `Meta` and `Ctrl` chords pass through to the app.
+- Claimed `Ctrl` chords are `Ctrl-R`, `Ctrl-J`, `Ctrl-V`, `Ctrl-N`, `Ctrl-P`, `Ctrl-D`, `Ctrl-U`, `Ctrl-F`, `Ctrl-B`, `Ctrl-E`, `Ctrl-Y` and the insert chords. While the composer is focused, `Ctrl-J` overrides the app's `bottom.toggle`.
 - Switching session resets the mode and any pending command.
 
-## Differences from Vim
+## Known differences from Vim
 
-- `U` (line undo) and `z` commands are not available. They show "Not supported" and change nothing.
-- Visual-line block append (`V` then `A`) differs from Neovim.
-- Search has no incremental highlight while typing, and no highlighting of matches.
-- Undo and redo use the editor's native history. The caret after them is placed by a heuristic that follows Vim in common cases, not always.
-- Ctrl-O in insert mode is emulated with Esc plus re-entering insert, so the caret at the end of a line may differ in unusual cases.
-- Clipboard reads go through the plugin's main process because windows cannot read the clipboard, so `p` waits a moment for the text.
-- Commands about files, windows and buffers (`:w`, `:q`, `:e`, splits, folds) do nothing useful in a prompt.
-- The mode text hides when the toolbar has no room for it. The border stays.
+**Not possible from a plugin**
+
+- `U` has no equivalent because native undo keeps no per-line history. It shows "Not supported".
+- Search has no incremental highlight because the engine does not provide one.
+- `z` commands are not supported.
+
+**Minor differences**
+
+- `VjjAX` (visual-line append), `v}d`, `G2dd` with a count past the end, `v$A` in visual block and `d2g_`.
+- `:s` with `\r` in the replacement.
+- The caret after `Vkdu` and after `:g/b/d`.
+- `:s` reports "Found N matches…", which is the engine's wording.
+
+**Approximations**
+
+- `Ctrl-O` at the end of a line.
+- The caret after undo and redo is a heuristic.
+- A yanked mention pastes as plain text.
+- `o` followed by `Esc` without typing leaves extra blank lines.
+- `Ctrl-E` and `Ctrl-Y` do nothing. `Ctrl-D`, `Ctrl-U`, `Ctrl-F` and `Ctrl-B` move the caret but do not scroll.
+- IME composition text flashes briefly in normal mode before it is undone.
+- On macOS, `Option` plus a character does nothing in normal mode.
+- Clipboard reads go through the main process, so `p` waits briefly.
+- File and window commands (`:w`, `:q`, `:e`, splits, folds) do nothing useful.
+- The mode text hides when the toolbar lacks room.
+
+## Status
+
+The GUI plugin API is experimental. The plugin is pinned to `@opencode/plugin` 2.4.3 and relies on internal composer selectors, so a Desktop update may break it. Fixes usually land in `src/hosts/`. Proposals that would make it robust are in [docs/opencode-upstream.md](docs/opencode-upstream.md).
+
+Untested:
+
+- The shell mode of the composer.
+- The touch layout.
+- The status bar in narrow windows.
+- Whether the composer focus ring sits under the mode border.
+- Real Linux IME. Only emulated composition is tested.
 
 ## Development
 
 ```bash
-npm run build       # one bundle, dist/gui-experimental.cjs
-npm run watch
+npm run build       # bundles to dist/gui-experimental.cjs
+npm run watch       # rebuilds on change
 npm run typecheck
 npm test
+npm run e2e         # tests in the real app
 ```
 
-The tests run on an in-memory editor. The contract, parity and audit suites compare the engine against headless Neovim, so they need `nvim` on the PATH and skip themselves without it. Cases the engine knowingly fails are listed in `src/engines/contract/audit-known-failures.ts` and run as expected failures.
+The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [docs/desktop-host.md](docs/desktop-host.md).
 
-To test in the real app you need a Desktop dev build from source, because the stable app has no debugging port. [`docs/desktop-host.md`](docs/desktop-host.md) has the setup and the facts about the host's composer.
+Source layout:
 
-Layout:
-
-- `src/core`, the engine port, the guard in front of any engine, key routing, status and undo handling. No DOM.
-- `src/engines/cmvim`, the adapter that runs the Vim core over the host text.
-- `src/hosts`, the composer's DOM, offsets and grapheme codec.
-- `src/ui`, the block caret overlay, the mode border and text, the command-line bar and the status bar.
-- `src/clipboard`, clipboard access through the main process.
+- `src/core` has key routing and the guard in front of the engine. It has no DOM.
+- `src/engines/cmvim` adapts the Vim engine.
+- `src/hosts` talks to the composer's DOM.
+- `src/ui` has the caret, mode border, mode text, command-line bar and status bar.
+- `src/clipboard` reads the clipboard through the main process.
 
 ## License
 
-See [`THIRD_PARTY_NOTICES.md`](THIRD_PARTY_NOTICES.md) for the code this project adapts and bundles.
+MIT, see [LICENSE](LICENSE). Adapted and bundled third-party code is listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
