@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from "vitest"
-import { FakeHost, createRig } from "./test-support"
+import { FakeHost } from "../testing/fakes"
+import { createRig } from "../testing/rig"
 import { collapseChange, MAX_UNDO_STEPS } from "./undo-group"
 
 describe("a change that enters insert is one undo step", () => {

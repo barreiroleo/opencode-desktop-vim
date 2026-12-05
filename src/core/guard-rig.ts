@@ -1,4 +1,5 @@
-import { createRig, nativeKey, parseKeys, type Rig } from "../engines/vimee/test-support"
+import { nativeKey, parseKeys } from "../testing/fakes"
+import { createRig, type Rig } from "../testing/rig"
 import type { Mode } from "./ports"
 import { GuardedEngine } from "./guard"
 

@@ -1,6 +1,5 @@
-import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Selection, Snapshot, Span } from "../../core/ports"
-import { Codec } from "../../hosts/codec"
-import { VimeeEngine } from "./engine"
+import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Selection, Snapshot, Span } from "../core/ports"
+import { Codec } from "../hosts/codec"
 
 /** In-memory HostEditor: encoded text, a cursor and one undo step per replace (typing coalesces into one). */
 export class FakeHost implements HostEditor {
@@ -188,48 +187,6 @@ export function parseKeys(sequence: string): Key[] {
     if (token.length > 1 && token.startsWith("<")) return { ...base, key: NAMED[token.slice(1, -1)] ?? token.slice(1, -1) }
     return { ...base, key: token, shift: token !== token.toLowerCase() }
   })
-}
-
-export interface Rig {
-  engine: VimeeEngine
-  host: FakeHost
-  clipboard: FakeClipboard
-  overlay: FakeOverlay
-  /** Keys the engine did not consume in normal mode (they would reach the app). */
-  passed: string[]
-  /** Types keys like a browser: unconsumed keys in insert mode go into the host. */
-  press(sequence: string): Promise<void>
-}
-
-const flush = async () => {
-  for (let i = 0; i < 5; i++) await Promise.resolve()
-}
-
-export function createRig(text = "", options: { mode?: Mode; cursor?: number } = {}): Rig {
-  const host = new FakeHost(text, options.cursor ?? 0)
-  const clipboard = new FakeClipboard()
-  const overlay = new FakeOverlay()
-  const timers: Array<() => void> = []
-  const engine = new VimeeEngine({
-    clipboard,
-    overlay,
-    defaultMode: options.mode ?? "normal",
-    schedule: (fn) => {
-      timers.push(fn)
-      return () => timers.splice(timers.indexOf(fn), 1)
-    },
-  })
-  const passed: string[] = []
-  const press = async (sequence: string) => {
-    for (const key of parseKeys(sequence)) {
-      const insert = engine.mode() === "insert"
-      const { consumed } = engine.handleKey(key, host)
-      if (!consumed && insert) nativeKey(host, key)
-      else if (!consumed) passed.push(key.key)
-      await flush()
-    }
-  }
-  return { engine, host, clipboard, overlay, passed, press }
 }
 
 export function nativeKey(host: FakeHost, key: Key) {

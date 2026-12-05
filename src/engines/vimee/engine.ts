@@ -4,7 +4,7 @@ import type { Clipboard, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } f
 import { MotionBuffer, clampNormal, offsetOf, positionOf } from "./buffer"
 import { ColumnMemory } from "./column"
 import { minimalEdit } from "../../core/diff"
-import { HistoryRecall } from "./history-recall"
+import { HistoryRecall } from "../../core/history-recall"
 import { Drawer, YANK_FLASH_MS } from "./drawer"
 import { leaveInsert, undoRedo, type Landed } from "./host-steps"
 import { enterInsert, type InsertEntry } from "./insert-record"

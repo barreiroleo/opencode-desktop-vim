@@ -1,14 +1,6 @@
-import type { HostEditor } from "../../core/ports"
-import type { VimKey } from "./keys"
-
-export interface QueuedKey {
-  key: VimKey
-  host: HostEditor
-}
-
 /** Keys that arrive while a clipboard read is in flight wait here and replay in order afterwards. */
-export class PutGate {
-  private queue: QueuedKey[] = []
+export class PutGate<T> {
+  private queue: T[] = []
   private epoch = 0
   reading = false
 
@@ -25,11 +17,11 @@ export class PutGate {
     return true
   }
 
-  enqueue(item: QueuedKey) {
+  enqueue(item: T) {
     this.queue.push(item)
   }
 
-  next(): QueuedKey | undefined {
+  next(): T | undefined {
     return this.reading ? undefined : this.queue.shift()
   }
 

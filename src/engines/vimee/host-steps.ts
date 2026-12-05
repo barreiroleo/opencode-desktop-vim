@@ -3,7 +3,7 @@ import type { HostEditor, Snapshot } from "../../core/ports"
 import { repeatBlockInsert } from "./block-insert"
 import { clampNormal, offsetOf, positionOf } from "./buffer"
 import { changeWithInsert, type InsertEntry } from "./insert-record"
-import { collapseChange } from "./undo-group"
+import { collapseChange } from "../../core/undo-group"
 
 /** The engine state a host-driven step leaves behind. */
 export interface Landed {

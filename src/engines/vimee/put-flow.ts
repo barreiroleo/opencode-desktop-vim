@@ -1,8 +1,13 @@
+import { PutGate } from "../../core/put-gate"
 import type { Clipboard, HostEditor, Snapshot } from "../../core/ports"
 import type { VimKey } from "./keys"
 import { typeKey } from "./native-typing"
-import { PutGate } from "./put-gate"
 import { cleanClipboardText } from "./registers"
+
+export interface QueuedKey {
+  key: VimKey
+  host: HostEditor
+}
 
 /** What the put flow needs from the engine. */
 export interface PutTarget {
@@ -14,7 +19,7 @@ export interface PutTarget {
 
 /** `p` reads the clipboard asynchronously. Keys typed meanwhile wait, then replay in order. */
 export class PutFlow {
-  private readonly gate = new PutGate()
+  private readonly gate = new PutGate<QueuedKey>()
 
   constructor(
     private readonly clipboard: Clipboard,

@@ -1,5 +1,5 @@
-import type { HostEditor } from "../../core/ports"
-import { minimalEdit } from "../../core/diff"
+import type { HostEditor } from "./ports"
+import { minimalEdit } from "./diff"
 
 /** How many native undo steps a change may span. Beyond it the change stays as it is. */
 export const MAX_UNDO_STEPS = 50
