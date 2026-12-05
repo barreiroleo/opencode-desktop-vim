@@ -4,21 +4,22 @@ import { createClipboard } from "./clipboard/window"
 import { readConfig } from "./config"
 import { VimController } from "./core/controller"
 import { GuardedEngine } from "./core/guard"
-import type { Mode } from "./core/ports"
 import { VimeeEngine } from "./engines/vimee/engine"
 import { DomOverlay } from "./ui/overlay-dom"
-import { modeLabel, modeTone } from "./ui/mode-pill"
+import { StatusLine, type StatusView } from "./core/status"
+import { pillLabel, pillTone } from "./ui/mode-pill"
 import css from "./ui/styles.css?inline"
 import { declarations } from "./declarations"
 
 export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const config = readConfig(ctx.options)
-  const [mode, setMode] = createSignal<Mode>(config.defaultMode)
+  const [view, setView] = createSignal<StatusView>({ mode: config.defaultMode, keys: "", message: "", oneShot: false })
+  const status = new StatusLine(config.defaultMode, setView)
   const overlay = new DomOverlay()
   const clipboard = createClipboard(ctx)
   const vimee = new VimeeEngine({ clipboard, overlay, defaultMode: config.defaultMode })
-  const engine = new GuardedEngine({ inner: vimee, clipboard })
-  const controller = new VimController({ engine, overlay, onMode: setMode })
+  const engine = new GuardedEngine({ inner: vimee, clipboard, feedback: status })
+  const controller = new VimController({ engine, overlay, onMode: (mode) => status.setMode(mode) })
   const enabled = () => ctx.stores.prefs.value.enabled
 
   controller.start()
@@ -44,12 +45,13 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
     id: "mode",
     show: () => {
       if (!enabled() || config.modeIndicator === "none") return undefined
-      return { label: modeLabel(mode()), tone: modeTone(mode()), title: "Vim mode" }
+      return { label: pillLabel(view()), tone: pillTone(view()), title: "Vim mode" }
     },
   })
 
   return () => {
     controller.dispose()
+    status.dispose()
     overlay.dispose()
   }
 }

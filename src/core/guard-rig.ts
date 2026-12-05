@@ -7,6 +7,8 @@ export interface GuardRig extends Omit<Rig, "engine"> {
   engine: Rig["engine"]
   /** Messages shown to the user, in order. */
   messages: string[]
+  /** The pending keys shown after each key. */
+  keys: string[]
 }
 
 const flush = async () => {
@@ -17,7 +19,8 @@ const flush = async () => {
 export function createGuardRig(text = "", options: { mode?: Mode; cursor?: number } = {}): GuardRig {
   const rig = createRig(text, options)
   const messages: string[] = []
-  const guard = new GuardedEngine({ inner: rig.engine, clipboard: rig.clipboard, notify: (message) => messages.push(message) })
+  const keys: string[] = []
+  const guard = new GuardedEngine({ inner: rig.engine, clipboard: rig.clipboard, feedback: { message: (text) => messages.push(text), keys: (text) => keys.push(text), oneShot: () => undefined } })
   const passed: string[] = []
   const press = async (sequence: string) => {
     for (const key of parseKeys(sequence)) {
@@ -28,5 +31,5 @@ export function createGuardRig(text = "", options: { mode?: Mode; cursor?: numbe
       await flush()
     }
   }
-  return { ...rig, guard, messages, passed, press }
+  return { ...rig, guard, messages, keys, passed, press }
 }

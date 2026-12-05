@@ -2,13 +2,14 @@ import { InsertChords } from "./insert-chords"
 import { OneShot } from "./one-shot"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
 import type { Clipboard, HostEditor, Key, Mode, VimEngine } from "./ports"
+import { Showcmd } from "./showcmd"
+import type { Feedback } from "./status"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
 
 export interface GuardDeps {
   inner: VimEngine
   clipboard?: Clipboard
-  /** Shows a short message to the user. */
-  notify?: (message: string) => void
+  feedback?: Feedback
 }
 
 const ESCAPE: Key = { key: "Escape", ctrl: false, alt: false, meta: false, shift: false }
@@ -25,6 +26,10 @@ const COMMAND_NAMES = new Set(["Enter", "Escape", "Backspace"])
 /** A character or one of the few named keys that take part in a Vim command. Modifiers and F-keys do not. */
 const isCommandKey = (key: Key) => COMMAND_NAMES.has(key.key) || [...key.key].length === 1
 
+export const OLDEST_CHANGE = "Already at oldest change"
+export const NEWEST_CHANGE = "Already at newest change"
+
+const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined }
 const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
 
 /**
@@ -36,15 +41,16 @@ export class GuardedEngine implements VimEngine {
   private readonly chords: InsertChords
   private readonly oneShot = new OneShot()
   private readonly inner: VimEngine
-  private readonly notify: (message: string) => void
+  private readonly showcmd = new Showcmd()
+  private readonly feedback: Feedback
 
   constructor(deps: GuardDeps) {
     this.inner = deps.inner
-    this.notify = deps.notify ?? (() => undefined)
+    this.feedback = deps.feedback ?? SILENT
     this.chords = new InsertChords({
       clipboard: deps.clipboard ?? NO_CLIPBOARD,
       register: (name) => this.inner.register?.(name),
-      notify: this.notify,
+      notify: (message) => this.feedback.message(message),
     })
   }
 
@@ -67,10 +73,9 @@ export class GuardedEngine implements VimEngine {
 
   handleKey(raw: Key, host: HostEditor): { consumed: boolean } {
     const key = normalize(raw)
-    if (this.inner.mode() === "insert") return this.insert(key, host)
-    if (this.oneShot.active && this.endsOneShot(key)) return this.finishOneShot(host)
-    const result = this.command(key, host)
-    return this.oneShot.active ? this.afterOneShotKey(key, host, result) : result
+    const result = this.inner.mode() === "insert" ? this.insert(key, host) : this.normal(key, host)
+    this.feedback.oneShot(this.oneShot.active)
+    return result
   }
 
   focus(host: HostEditor): void {
@@ -92,12 +97,47 @@ export class GuardedEngine implements VimEngine {
     this.filter.clear()
     this.chords.cancel()
     this.oneShot.cancel()
+    this.showcmd.clear()
+    this.feedback.keys("")
+    this.feedback.oneShot(false)
   }
 
   private insert(key: Key, host: HostEditor): { consumed: boolean } {
+    this.showcmd.clear()
+    const result = this.insertKey(key, host)
+    this.feedback.keys(this.chords.waiting ? "^R" : "")
+    return result
+  }
+
+  private insertKey(key: Key, host: HostEditor): { consumed: boolean } {
     if (this.chords.handle(key, host)) return { consumed: true }
     if (key.ctrl && key.key.toLowerCase() === "o" && !key.shift) return this.startOneShot(host)
     return this.inner.handleKey(key, host)
+  }
+
+  private normal(key: Key, host: HostEditor): { consumed: boolean } {
+    if (this.oneShot.active && this.endsOneShot(key)) return this.finishOneShot(host)
+    const result = this.watched(key, host)
+    return this.oneShot.active ? this.afterOneShotKey(key, host, result) : result
+  }
+
+  /** Runs a command key and tells the user about what it did not do: pending keys, and undo without a change. */
+  private watched(key: Key, host: HostEditor): { consumed: boolean } {
+    const undo = this.undoKind(key)
+    const before = undo ? host.snapshot().text : ""
+    const result = this.command(key, host)
+    if (undo && host.snapshot().text === before) this.feedback.message(undo === "u" ? OLDEST_CHANGE : NEWEST_CHANGE)
+    this.showcmd.add(key)
+    if (!this.pending()) this.showcmd.clear()
+    this.feedback.keys(this.filter.commandLine || this.showcmd.text())
+    return result
+  }
+
+  /** `u` or Ctrl-R as a whole command, possibly after a count. */
+  private undoKind(key: Key): "u" | "r" | undefined {
+    if (this.inner.mode() !== "normal" || this.filter.busy || !this.showcmd.countOnly) return undefined
+    if (key.ctrl) return key.key.toLowerCase() === "r" && !key.alt && !key.meta ? "r" : undefined
+    return key.key === "u" && !key.alt && !key.meta ? "u" : undefined
   }
 
   private command(key: Key, host: HostEditor): { consumed: boolean } {
@@ -134,7 +174,7 @@ export class GuardedEngine implements VimEngine {
 
   private discard(verdict: Extract<Verdict, { kind: "discard" }>, host: HostEditor): { consumed: boolean } {
     if (verdict.cancel && this.inner.pending()) this.inner.handleKey(ESCAPE, host)
-    if (verdict.message) this.notify(verdict.message)
+    if (verdict.message) this.feedback.message(verdict.message)
     return { consumed: true }
   }
 

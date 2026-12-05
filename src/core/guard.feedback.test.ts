@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest"
+import { createGuardRig } from "./guard-rig"
+import { NEWEST_CHANGE, OLDEST_CHANGE } from "./guard"
+
+describe("pending keys", () => {
+  it("shows the count, operator and register while a command waits", async () => {
+    const rig = createGuardRig("one two three", { cursor: 0 })
+    await rig.press('2d')
+    expect(rig.keys.at(-1)).toBe("2d")
+    await rig.press("w")
+    expect(rig.keys.at(-1)).toBe("")
+    await rig.press('"a')
+    expect(rig.keys.at(-1)).toBe('"a')
+    await rig.press("<Esc>")
+    expect(rig.keys.at(-1)).toBe("")
+  })
+
+  it("shows a swallowed command line", async () => {
+    const rig = createGuardRig("foo", { cursor: 0 })
+    await rig.press(":s/a")
+    expect(rig.keys.at(-1)).toBe(":s/a")
+    await rig.press("<CR>")
+    expect(rig.keys.at(-1)).toBe("")
+  })
+
+  it("shows Ctrl-R in insert mode until its register is typed", async () => {
+    const rig = createGuardRig("", { mode: "insert" })
+    await rig.press("<C-r>")
+    expect(rig.keys.at(-1)).toBe("^R")
+    await rig.press("a")
+    expect(rig.keys.at(-1)).toBe("")
+  })
+})
+
+describe("undo messages", () => {
+  it("reports an undo with nothing left to undo", async () => {
+    const rig = createGuardRig("abc", { cursor: 0 })
+    await rig.press("u")
+    expect(rig.messages).toEqual([OLDEST_CHANGE])
+    await rig.press("x")
+    await rig.press("uu")
+    expect(rig.messages).toEqual([OLDEST_CHANGE, OLDEST_CHANGE])
+  })
+
+  it("reports a redo with nothing left to redo", async () => {
+    const rig = createGuardRig("abc", { cursor: 0 })
+    await rig.press("<C-r>")
+    expect(rig.messages).toEqual([NEWEST_CHANGE])
+    await rig.press("xu<C-r><C-r>")
+    expect(rig.messages).toEqual([NEWEST_CHANGE, NEWEST_CHANGE])
+  })
+
+  it("stays quiet when the undo changed the text, with a count too", async () => {
+    const rig = createGuardRig("abc", { cursor: 0 })
+    await rig.press("xxu2u")
+    expect(rig.messages).toEqual([])
+  })
+
+  it("does not take u as undo in visual mode or as an argument", async () => {
+    const rig = createGuardRig("abc", { cursor: 0 })
+    await rig.press("vu<Esc>fu")
+    expect(rig.messages).toEqual([])
+  })
+})
