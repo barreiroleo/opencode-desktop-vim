@@ -86,6 +86,13 @@ export class FakeHost implements HostEditor {
     return { composing: false, popoverOpen: false }
   }
 
+  /** What `visibleLines` reports. */
+  visible = 10
+
+  visibleLines() {
+    return this.visible
+  }
+
   encode(text: string) {
     return this.codec.encode(text)
   }

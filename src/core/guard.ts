@@ -1,5 +1,6 @@
 import { InsertChords } from "./insert-chords"
 import { OneShot } from "./one-shot"
+import { isScrollChord, moveLines, pageMove } from "./page-scroll"
 import type { Clipboard, HostEditor, Key, Mode, VimEngine } from "./ports"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
 
@@ -100,6 +101,7 @@ export class GuardedEngine implements VimEngine {
   }
 
   private command(key: Key, host: HostEditor): { consumed: boolean } {
+    if (isScrollChord(key)) return this.scroll(key, host)
     if (isChord(key) || !isCommandKey(key)) return this.passing(key, host)
     const verdict = this.filter.feed(key, this.inner.mode())
     if (verdict.kind === "discard") return this.discard(verdict, host)
@@ -110,6 +112,18 @@ export class GuardedEngine implements VimEngine {
   private passing(key: Key, host: HostEditor): { consumed: boolean } {
     if (this.filter.busy) return { consumed: true }
     return this.forward(key, host)
+  }
+
+  /** Ctrl-D/U/F/B move the caret by lines of the prompt. Pending operators and counts are dropped, like Vim does. */
+  private scroll(key: Key, host: HostEditor): { consumed: boolean } {
+    if (this.filter.busy) return { consumed: true }
+    if (this.inner.pending()) this.inner.handleKey(ESCAPE, host)
+    const move = pageMove(key.key.toLowerCase(), host.visibleLines())
+    if (move === "none") return { consumed: true }
+    const { text, cursor } = host.snapshot()
+    host.setCursor(moveLines(text, cursor, move.lines))
+    this.inner.focus(host)
+    return { consumed: true }
   }
 
   private forward(key: Key, host: HostEditor): { consumed: boolean } {

@@ -82,6 +82,12 @@ export class ComposerDomEditor implements HostEditor {
     else this.doc.execCommand("insertText", false, real)
   }
 
+  visibleLines(): number {
+    const style = this.win.getComputedStyle(this.editor)
+    const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 14) * 1.4
+    return Math.max(1, Math.round(this.editor.clientHeight / lineHeight))
+  }
+
   encode(text: string): string {
     return this.codec.encode(text)
   }
