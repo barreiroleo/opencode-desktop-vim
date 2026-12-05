@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createGuardRig } from "./guard-rig"
 
 async function run(text: string, keys: string) {
-  const rig = createGuardRig(text, { engine: "cmvim" })
+  const rig = createGuardRig(text)
   await rig.press(keys)
   return rig
 }

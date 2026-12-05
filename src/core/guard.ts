@@ -2,7 +2,7 @@ import { InsertChords } from "./insert-chords"
 import { OneShot } from "./one-shot"
 import { UndoTracker } from "./undo-tracker"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
-import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
+import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
 import { visualEnds } from "./selection"
 import { Showcmd } from "./showcmd"
 import type { Feedback } from "./status"
@@ -39,7 +39,7 @@ const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undef
  * consumed whole, so they never type text or submit the prompt, and insert-mode chords edit through the host.
  */
 export class GuardedEngine implements VimEngine {
-  private readonly filter = new UnsupportedFilter((feature) => this.can(feature))
+  private readonly filter = new UnsupportedFilter()
   private readonly chords: InsertChords
   private readonly oneShot = new OneShot()
   private readonly inner: VimEngine
@@ -82,15 +82,9 @@ export class GuardedEngine implements VimEngine {
     this.inner.focus(host)
   }
 
-  /** The command line being swallowed or run by the engine, for display. */
+  /** The command line the engine is running, for display. */
   commandLine(): CommandLineView | undefined {
-    const swallowed = this.filter.commandLine
-    if (swallowed) return { prefix: swallowed.slice(0, 1), value: swallowed.slice(1), cursor: swallowed.length - 1 }
     return this.inner.commandLine?.()
-  }
-
-  private can(feature: Feature): boolean {
-    return this.inner.supports?.(feature) ?? false
   }
 
   handleKey(raw: Key, host: HostEditor): { consumed: boolean } {

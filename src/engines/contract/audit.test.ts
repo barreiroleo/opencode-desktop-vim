@@ -1,5 +1,5 @@
 import { describe, expect } from "vitest"
-import { ENGINES, contract } from "../../testing/contract"
+import { contract } from "../../testing/contract"
 import { hasNvim, runNvim, type NvimResult } from "../../testing/nvim-reference"
 import { AUDIT_CASES } from "./audit-cases"
 
@@ -19,8 +19,8 @@ function references(): Array<{ title: string; text: string; keys: string; refere
 
 const CASES = references()
 
-describe.skipIf(!hasNvim).each(ENGINES)("%s engine audit against Neovim", (engine) => {
-  const { it, createRig } = contract(engine)
+describe.skipIf(!hasNvim)("engine audit against Neovim", () => {
+  const { it, createRig } = contract()
 
   for (const { title, text, keys, reference } of CASES) {
     it(title, async () => {

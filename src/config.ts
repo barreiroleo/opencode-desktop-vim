@@ -3,15 +3,12 @@ import type { Mode } from "./core/ports"
 export interface VimConfig {
   defaultMode: Extract<Mode, "insert" | "normal">
   modeIndicator: "full" | "none"
-  /** The Vim implementation: the default Vimee, or the CodeMirror vim core (more commands, still experimental). */
-  engine: "vimee" | "cmvim"
 }
 
-const DEFAULTS: VimConfig = { defaultMode: "insert", modeIndicator: "full", engine: "vimee" }
+const DEFAULTS: VimConfig = { defaultMode: "insert", modeIndicator: "full" }
 const CHOICES = {
   defaultMode: ["insert", "normal"],
   modeIndicator: ["full", "none"],
-  engine: ["vimee", "cmvim"],
 } as const
 
 type Warn = (message: string) => void
@@ -32,6 +29,5 @@ export function readConfig(options: unknown, warn: Warn = console.warn): VimConf
   return {
     defaultMode: readChoice(source, "defaultMode", warn),
     modeIndicator: readChoice(source, "modeIndicator", warn),
-    engine: readChoice(source, "engine", warn),
   }
 }

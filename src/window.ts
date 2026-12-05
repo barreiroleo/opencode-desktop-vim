@@ -21,7 +21,7 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const overlay = new DomOverlay()
   const bar = new CommandLineBar(window, () => ctx.appearance.font("mono"))
   const clipboard = createClipboard(ctx)
-  const inner = createEngine(config.engine, { clipboard, overlay, defaultMode: config.defaultMode, onMessage: (text) => status.message(text) })
+  const inner = createEngine({ clipboard, overlay, defaultMode: config.defaultMode, onMessage: (text) => status.message(text) })
   const engine = new GuardedEngine({ inner, clipboard, feedback: status })
   // The bar anchors to the same editor as the block caret.
   const binding = { attach: (editor: HTMLElement | undefined) => (overlay.attach(editor), bar.attach(editor)) }

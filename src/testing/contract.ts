@@ -1,9 +1,7 @@
 import { format } from "node:util"
 import { it } from "vitest"
-import { createRig, type EngineId, type Rig, type RigOptions } from "./rig"
+import { createRig, type Rig, type RigOptions } from "./rig"
 import { KNOWN_FAILURES } from "./known-failures"
-
-export const ENGINES: EngineId[] = ["vimee", "cmvim"]
 
 type Body = () => unknown
 
@@ -25,12 +23,12 @@ function each(known: ReadonlySet<string>) {
   return table
 }
 
-/** The engine contract suites run once per engine. Known gaps of an engine are listed in known-failures.ts. */
-export function contract(engine: EngineId) {
-  const known = KNOWN_FAILURES[engine]
+/** The engine contract suites. Known gaps are listed in known-failures.ts. */
+export function contract() {
+  const known = KNOWN_FAILURES
   const test = (name: string, fn: Body) => (known.has(name) ? it.fails : it)(name, fn)
   return {
     it: Object.assign(test, { each: each(known) }),
-    createRig: (text = "", options: RigOptions = {}): Rig => createRig(text, { ...options, engine }),
+    createRig: (text = "", options: RigOptions = {}): Rig => createRig(text, options),
   }
 }

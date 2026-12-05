@@ -1,10 +1,10 @@
 import { describe, expect } from "vitest"
 import { hasNvim, runNvim } from "../../testing/nvim-reference"
 import {  } from "../../testing/rig"
-import { ENGINES, contract } from "../../testing/contract"
+import { contract } from "../../testing/contract"
 
-describe.each(ENGINES)("%s engine", (engine) => {
-  const { it, createRig } = contract(engine)
+describe("engine", () => {
+  const { it, createRig } = contract()
 
   // Sequences are ASCII so one Neovim byte column is one unit.
   // The host decides where the cursor lands after undo, so those cases compare text only.

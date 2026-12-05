@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import { createRig } from "../../testing/rig"
 import { hasNvim, runNvim } from "../../testing/nvim-reference"
 
-/** Cases where the vim core differs from Neovim and the cmvim engine corrects it. Vimee does not implement them. */
+/** Cases where the vim core differs from Neovim and the cmvim engine corrects it. */
 const TEXT = "abcde\nfghij\nklmno\n\npqrst"
 const CASES: Array<[string, string]> = [
   // The caret moves to the start of what was yanked.
@@ -49,7 +49,7 @@ const CASES: Array<[string, string]> = [
 describe.skipIf(!hasNvim)("cmvim against Neovim where the core differs", () => {
   it.each(CASES)("%j %s", async (text, keys) => {
     const reference = runNvim(text, keys)
-    const rig = createRig(text, { engine: "cmvim" })
+    const rig = createRig(text)
     await rig.press(keys)
     const { text: encoded, cursor } = rig.host.snapshot()
     const lines = encoded.slice(0, cursor).split("\n")

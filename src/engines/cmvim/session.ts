@@ -107,7 +107,18 @@ export class CmSession {
     const cursor = this.vim.insertMode || this.vim.visualMode ? snap.cursor : clampNormal(snap.text, snap.cursor)
     if (cursor === this.lastCursor) return
     if (!this.vim.visualMode) this.cm.setCursor(this.cm.posFromIndex(cursor))
-    else this.cm.setSelection(this.cm.getCursor("anchor"), this.cm.posFromIndex(cursor))
+    else this.moveVisualHead(cursor)
+  }
+
+  /** The core's charwise range includes the head character, so the range head is one past a caret at or after the anchor. */
+  private moveVisualHead(cursor: number) {
+    const { cm, vim } = this
+    if (vim.visualLine || vim.visualBlock) return cm.setSelection(cm.getCursor("anchor"), cm.posFromIndex(cursor))
+    const anchor = cm.indexFromPos(cm.getCursor("anchor"))
+    const backward = cm.indexFromPos(cm.getCursor("head")) < anchor
+    const from = backward ? anchor - 1 : anchor
+    if (cursor >= from) cm.setSelection(cm.posFromIndex(from), cm.posFromIndex(cursor + 1))
+    else cm.setSelection(cm.posFromIndex(from + 1), cm.posFromIndex(cursor))
   }
 
   /** Where the host caret goes: the visual head, the insert caret or the normal-mode cursor kept inside the line. */

@@ -1,10 +1,6 @@
 import type { Mode, VimEngine } from "../core/ports"
 import { CmVimEngine } from "../engines/cmvim/engine"
-import type { EngineId } from "../engines/create"
-import { VimeeEngine } from "../engines/vimee/engine"
 import { FakeClipboard, FakeHost, FakeOverlay, nativeKey, parseKeys } from "./fakes"
-
-export type { EngineId }
 
 export interface Rig {
   engine: VimEngine
@@ -20,15 +16,7 @@ export interface Rig {
 export interface RigOptions {
   mode?: Mode
   cursor?: number
-  engine?: EngineId
-  /** Messages an engine shows in its status line. Only cmvim has any. */
-  onMessage?: (message: string) => void
-}
-
-interface Fakes {
-  clipboard: FakeClipboard
-  overlay: FakeOverlay
-  defaultMode: Mode
+  /** Messages the engine shows in its status line. */
   onMessage?: (message: string) => void
 }
 
@@ -36,31 +24,13 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve()
 }
 
-function createVimee({ clipboard, overlay, defaultMode }: Fakes): VimEngine {
-  const timers: Array<() => void> = []
-  return new VimeeEngine({
-    clipboard,
-    overlay,
-    defaultMode,
-    schedule: (fn) => {
-      timers.push(fn)
-      return () => timers.splice(timers.indexOf(fn), 1)
-    },
-  })
-}
-
-const ENGINES: Record<EngineId, (fakes: Fakes) => VimEngine> = {
-  vimee: createVimee,
-  cmvim: ({ clipboard, overlay, defaultMode, onMessage }) =>
-    new CmVimEngine({ clipboard, overlay, defaultMode, onMessage, schedule: () => () => {} }),
-}
-
 /** An engine over an in-memory host, typed into like a browser would. */
 export function createRig(text = "", options: RigOptions = {}): Rig {
   const host = new FakeHost(text, options.cursor ?? 0)
   const clipboard = new FakeClipboard()
   const overlay = new FakeOverlay()
-  const engine = ENGINES[options.engine ?? "vimee"]({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage })
+  const engine = new CmVimEngine({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage, schedule: () => () => {} })
+  engine.focus(host)
   const passed: string[] = []
   const press = async (sequence: string) => {
     for (const key of parseKeys(sequence)) {

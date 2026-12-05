@@ -1,8 +1,8 @@
 import { describe, expect } from "vitest"
-import { ENGINES, contract } from "../../testing/contract"
+import { contract } from "../../testing/contract"
 
-describe.each(ENGINES)("%s engine", (engine) => {
-  const { it, createRig } = contract(engine)
+describe("engine", () => {
+  const { it, createRig } = contract()
 
   describe("focus", () => {
     it("records a first insert that began before any key, so . repeats it", async () => {

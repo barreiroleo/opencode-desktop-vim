@@ -1,9 +1,9 @@
 import { describe, expect } from "vitest"
 import {  } from "../../testing/rig"
-import { ENGINES, contract } from "../../testing/contract"
+import { contract } from "../../testing/contract"
 
-describe.each(ENGINES)("%s engine", (engine) => {
-  const { it, createRig } = contract(engine)
+describe("engine", () => {
+  const { it, createRig } = contract()
 
   const TEXT = "abcd\nefgh\nijkl"
 

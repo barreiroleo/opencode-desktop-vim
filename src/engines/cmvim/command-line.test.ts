@@ -3,7 +3,7 @@ import { createRig } from "../../testing/rig"
 
 async function open(text: string, keys: string) {
   const messages: string[] = []
-  const rig = createRig(text, { engine: "cmvim", onMessage: (message) => messages.push(message) })
+  const rig = createRig(text, { onMessage: (message) => messages.push(message) })
   await rig.press(keys)
   return { rig, messages, line: () => rig.engine.commandLine?.() }
 }

@@ -1,13 +1,7 @@
 import { AUDIT_KNOWN_FAILURES } from "../engines/contract/audit-known-failures"
-import type { EngineId } from "./rig"
 
 /**
- * Contract and parity tests (by name) an engine does not pass yet. They run as `it.fails`, so the suite stays green,
+ * Contract and parity tests (by name) the engine does not pass yet. They run as `it.fails`, so the suite stays green,
  * and a fix makes them fail until the name is removed here.
  */
-export const KNOWN_FAILURES: Record<EngineId, ReadonlySet<string>> = {
-  vimee: new Set(AUDIT_KNOWN_FAILURES.vimee),
-  cmvim: new Set([
-    ...AUDIT_KNOWN_FAILURES.cmvim,
-  ]),
-}
+export const KNOWN_FAILURES: ReadonlySet<string> = new Set(AUDIT_KNOWN_FAILURES)

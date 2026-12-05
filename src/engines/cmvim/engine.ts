@@ -1,5 +1,5 @@
 import { HistoryRecall } from "../../core/history-recall"
-import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
+import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
 import { Corrections } from "./corrections"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
@@ -23,9 +23,6 @@ export interface CmVimDeps {
   /** Times the yank flash. Defaults to setTimeout. */
   schedule?: Schedule
 }
-
-/** The core implements all of them. `z` commands only scroll and fold, which a prompt does not have. */
-const FEATURES: ReadonlySet<Feature> = new Set(["commandLine", "search", "gCommands"])
 
 /**
  * The vim engine of @replit/codemirror-vim-core, running over a CM5 shim of the host's text (see session.ts).
@@ -90,10 +87,6 @@ export class CmVimEngine implements VimEngine {
     return !this.session.idle() || this.dialogs.isOpen
   }
 
-  supports(feature: Feature): boolean {
-    return FEATURES.has(feature)
-  }
-
   commandLine(): CommandLineView | undefined {
     return this.dialogs.view()
   }
@@ -107,6 +100,11 @@ export class CmVimEngine implements VimEngine {
     const s = this.session
     s.host = host
     const snap = host.snapshot()
+    // A visual selection keeps its anchor while the caret moves, so a drag or a click extends it.
+    if (s.vim.visualMode) {
+      s.sync(snap)
+      return this.redraw()
+    }
     s.load(snap)
     if (s.vim.insertMode) return this.typing.begin(s, snap.text)
     const cursor = clampNormal(snap.text, snap.cursor)

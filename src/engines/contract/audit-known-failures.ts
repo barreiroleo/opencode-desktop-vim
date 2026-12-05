@@ -1,62 +1,6 @@
 /**
- * Audit cases (by title) each engine does not match Neovim on. They run as `it.fails`.
- * Vimee lacks most of these features, so the guard drops their keys. The cmvim ones are differences of the core.
+ * Audit cases (by title) the engine does not match Neovim on. They run as `it.fails`.
+ * U (line undo) is dropped with a message. The reference itself is not a useful oracle: headless Neovim undoes back to
+ * the empty buffer it started from. The host's native undo keeps no per-line history to restore.
  */
-export const AUDIT_KNOWN_FAILURES = {
-  vimee: [
-    "? from inside a match: $?foo<CR>x",
-    "r + count: 3rx",
-    "R replace: Rxy<Esc>",
-    "gJ: gJ",
-    "3J: 3J",
-    ">>: >>",
-    "<<: <<",
-    ">j: >j",
-    "gUiw: gUiw",
-    "guu: guu",
-    "g~~: g~~",
-    "ca\": fqca\"Z<Esc>",
-    "# : $#",
-    "2d3w: 2d3w",
-    "\"Ayw append: \"ayiww\"Ayiw$\"ap",
-    "dot >>: >>j.",
-    "dot gU: gUiww.",
-    "U: xxU",
-    "marks: majjd'a",
-    "macro: qaA!<Esc>jq2@a",
-    "gv: viw<Esc>wgvd",
-    "V I: VjjIX<Esc>",
-    "V A: VjjAX<Esc>",
-    "v I: vlIX<Esc>",
-    "v$ d: v$d",
-    "_ g_: g_x",
-    "t; : t,;x",
-    "S: Sx<Esc>",
-    "s: 3sX<Esc>",
-    "cc indent: ccX<Esc>",
-    "d}: d}",
-    "ge: $gex",
-    "ctrl-a: <C-a>",
-    "ctrl-x 5<C-a>: 5<C-a>",
-    "gi: ix<Esc>jgiy<Esc>",
-    "gI: gIX<Esc>",
-    "X: $X",
-    "d/ search: d/c<CR>",
-    "/ search: /foo<CR>x",
-    "? search: G?foo<CR>x",
-    "/ n N: /foo<CR>nNx",
-    ":s: <Esc>:s/foo/bar/g<CR>",
-    ":%s: <Esc>:%s/foo/bar/<CR>",
-    ":2: <Esc>:3<CR>x",
-    ":d: <Esc>:2d<CR>",
-    "3ix: 3ix<Esc>",
-    "3o: 3ox<Esc>",
-    "A repeat count: 3Ax<Esc>",
-  ],
-  // U (line undo) is dropped with a message. The reference itself is not a useful oracle: headless Neovim undoes back to
-  // the empty buffer it started from. The host's native undo keeps no per-line history to restore.
-  cmvim: [
-    "U: xxU",
-    "V A: VjjAX<Esc>",
-  ],
-} as const
+export const AUDIT_KNOWN_FAILURES = ["U: xxU", "V A: VjjAX<Esc>"] as const
