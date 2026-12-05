@@ -152,7 +152,6 @@ Design decisions:
 Open items:
 
 - OpenCode 2.4.3 bugs, which also happen with the plugin off. Recalling past the latest history entry corrupts the text, and the first prompt of a session is not saved to history.
-- `data-vim-mode` is absent on the editor until the first mode change.
 
 ## License
 

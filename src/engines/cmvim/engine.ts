@@ -118,7 +118,10 @@ export class CmVimEngine implements VimEngine {
       return this.redraw()
     }
     s.load(snap)
-    if (s.vim.insertMode) return this.typing.begin(s, snap.text)
+    if (s.vim.insertMode) {
+      this.typing.begin(s, snap.text)
+      return this.redraw()
+    }
     const cursor = clampNormal(snap.text, snap.cursor)
     if (cursor !== snap.cursor) host.setCursor(cursor)
     s.lastCursor = cursor

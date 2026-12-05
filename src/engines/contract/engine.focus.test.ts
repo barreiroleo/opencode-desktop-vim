@@ -13,6 +13,11 @@ describe("engine", () => {
       expect(rig.host.real).toBe("aabb")
     })
 
+    it("draws the overlay when focusing in insert mode, so the mode attribute is set from the start", () => {
+      const rig = createRig("abc", { mode: "insert", cursor: 1 })
+      expect(rig.overlay.caretAt).toEqual(["insert", 1])
+    })
+
     it("moves a caret past the end back onto the last character and draws it", async () => {
       const rig = createRig("abc", { mode: "normal", cursor: 3 })
       rig.engine.focus(rig.host)
