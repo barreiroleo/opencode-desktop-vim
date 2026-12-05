@@ -27,10 +27,10 @@ describe("command line keys", () => {
 
   it("exposes the typed line while it is swallowed", async () => {
     const rig = await run("foo", "/ab")
-    expect(rig.guard.commandLine()).toBe("/ab")
+    expect(rig.guard.commandLine()).toEqual({ prefix: "/", value: "ab" })
     expect(rig.guard.pending()).toBe(true)
     await rig.press("<BS>")
-    expect(rig.guard.commandLine()).toBe("/a")
+    expect(rig.guard.commandLine()).toEqual({ prefix: "/", value: "a" })
   })
 
   it("swallows chords and modifiers too", async () => {

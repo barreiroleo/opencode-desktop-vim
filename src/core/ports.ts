@@ -58,6 +58,21 @@ export interface Overlay {
   clear(): void
 }
 
+/** Vim features an engine may leave out. The guard consumes the key sequences of the ones it lacks. */
+export type Feature =
+  /** `:` commands. */
+  | "commandLine"
+  /** `/` and `?`. */
+  | "search"
+  /** `g` commands other than `gg`, including the operators `gU`, `gu`, `g~`. */
+  | "gCommands"
+
+/** A command line the engine is running: `:`, `/` or `?`, and what was typed after it. */
+export interface CommandLineView {
+  prefix: string
+  value: string
+}
+
 export interface VimEngine {
   handleKey(key: Key, host: HostEditor): { consumed: boolean }
   mode(): Mode
@@ -69,6 +84,10 @@ export interface VimEngine {
   register?(name: string): string | undefined
   /** Takes the user's native selection (a drag, a double click) as a visual selection. Engines without it leave it out. */
   select?(selection: Selection, host: HostEditor): void
+  /** Whether the engine implements a feature. Engines that leave this out implement none. */
+  supports?(feature: Feature): boolean
+  /** The command line being typed, if the engine runs one. While it is open the engine gets every key. */
+  commandLine?(): CommandLineView | undefined
   /** The editor lost focus. */
   suspend(): void
   /** Forgets all state and returns to the default mode. */

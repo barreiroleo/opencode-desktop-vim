@@ -1,4 +1,4 @@
-import type { Key, Mode } from "./ports"
+import type { Feature, Key, Mode } from "./ports"
 
 /** What to do with a key typed outside insert mode. */
 export type Verdict =
@@ -7,14 +7,15 @@ export type Verdict =
   | { kind: "discard"; cancel: boolean; message?: string }
 
 const FORWARD: Verdict = { kind: "forward" }
-const CMDLINE_KEYS = new Set([":", "/", "?"])
+/** The feature behind each key that opens a command line. */
+const CMDLINE_FEATURES: Record<string, Feature> = { ":": "commandLine", "/": "search", "?": "search" }
 /** Commands whose next key is an argument, such as a character or a register name. */
 const ARGUMENT_COMMANDS = new Set(["f", "F", "t", "T", "r", "m", "'", "`", '"', "@", "q"])
 const OPERATORS = new Set(["d", "y", "c", "<", ">"])
 /** `g` operators that take a motion. Without support, the motion must be dropped with them. */
 const G_OPERATORS = new Set(["U", "u", "~", "?", "q", "w", "@"])
-/** The only `g` command the engine implements. */
-const SUPPORTED_G = new Set(["g"])
+/** The only `g` command an engine without `gCommands` implements. */
+const BASIC_G = new Set(["g"])
 const MOTION_PREFIXES = new Set(["i", "a", "f", "F", "t", "T", "g", "'", "`"])
 const isDigit = (key: string) => /^[0-9]$/.test(key)
 
@@ -23,7 +24,7 @@ type State = "command" | "argument" | "g" | "skip" | "motion" | "motion-argument
 /**
  * Finds the key sequences the engine does not implement, so they are dropped whole instead of half-running:
  * `:`, `/` and `?` swallow everything up to Enter or Esc, `g` discards its second key (and the motion of an
- * operator like `gU`), and `z` and `Z` discard the key after them.
+ * operator like `gU`), and `z` and `Z` discard the key after them. Features the engine declares are not filtered.
  *
  * It tracks just enough of Vim's grammar to know which keys start a command and which are arguments (`fg`, `"g`).
  */
@@ -31,6 +32,8 @@ export class UnsupportedFilter {
   private state: State = "command"
   private operator = false
   private line = ""
+
+  constructor(private readonly supports: (feature: Feature) => boolean = () => false) {}
 
   /** Typed text of a command line being swallowed, e.g. `:s/foo`. Empty when none is. */
   get commandLine(): string {
@@ -87,7 +90,8 @@ export class UnsupportedFilter {
   }
 
   private command(key: string, mode: Mode): Verdict {
-    if (CMDLINE_KEYS.has(key)) return this.begin("cmdline", key, true)
+    const feature = CMDLINE_FEATURES[key]
+    if (feature && !this.supports(feature)) return this.begin("cmdline", key, true)
     if (key === "z" || key === "Z") return this.begin("skip", key, true)
     if (key === "g") return this.begin("g", key, false)
     const textObject = (key === "i" || key === "a") && (mode !== "normal" || this.operator)
@@ -115,12 +119,20 @@ export class UnsupportedFilter {
   }
 
   private afterG(key: string, mode: Mode): Verdict {
-    if (SUPPORTED_G.has(key)) return this.forward()
     // In visual mode the operator applies to the selection, so no motion follows.
     const motion = mode === "normal" && G_OPERATORS.has(key)
+    if (this.supports("gCommands")) return this.afterSupportedG(motion)
+    if (BASIC_G.has(key)) return this.forward()
     this.clear()
     if (motion) this.state = "motion"
     return { kind: "discard", cancel: true, message: `Not supported: g${key}` }
+  }
+
+  /** The engine runs the `g` command itself. An operator is remembered so `i` and `a` start a text object. */
+  private afterSupportedG(operator: boolean): Verdict {
+    this.clear()
+    this.operator = operator
+    return FORWARD
   }
 
   private afterSkipped(key: string): Verdict {

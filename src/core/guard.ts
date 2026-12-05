@@ -2,7 +2,7 @@ import { InsertChords } from "./insert-chords"
 import { OneShot } from "./one-shot"
 import { UndoTracker } from "./undo-tracker"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
-import type { Clipboard, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
+import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
 import { visualEnds } from "./selection"
 import { Showcmd } from "./showcmd"
 import type { Feedback } from "./status"
@@ -39,7 +39,7 @@ const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undef
  * consumed whole, so they never type text or submit the prompt, and insert-mode chords edit through the host.
  */
 export class GuardedEngine implements VimEngine {
-  private readonly filter = new UnsupportedFilter()
+  private readonly filter = new UnsupportedFilter((feature) => this.can(feature))
   private readonly chords: InsertChords
   private readonly oneShot = new OneShot()
   private readonly inner: VimEngine
@@ -82,9 +82,20 @@ export class GuardedEngine implements VimEngine {
     this.inner.focus(host)
   }
 
-  /** The text of a command line being swallowed, for display. */
-  commandLine(): string {
-    return this.filter.commandLine
+  /** The command line being swallowed or run by the engine, for display. */
+  commandLine(): CommandLineView | undefined {
+    const swallowed = this.filter.commandLine
+    if (swallowed) return { prefix: swallowed.slice(0, 1), value: swallowed.slice(1) }
+    return this.inner.commandLine?.()
+  }
+
+  private can(feature: Feature): boolean {
+    return this.inner.supports?.(feature) ?? false
+  }
+
+  private commandLineText(): string {
+    const line = this.commandLine()
+    return line ? line.prefix + line.value : ""
   }
 
   handleKey(raw: Key, host: HostEditor): { consumed: boolean } {
@@ -147,7 +158,7 @@ export class GuardedEngine implements VimEngine {
     else this.undos.afterCommand(before, host.snapshot(), this.inner.mode() === "insert")
     this.showcmd.add(key)
     if (!this.pending()) this.showcmd.clear()
-    this.feedback.keys(this.filter.commandLine || this.showcmd.text())
+    this.feedback.keys(this.commandLineText() || this.showcmd.text())
     return result
   }
 
@@ -169,6 +180,8 @@ export class GuardedEngine implements VimEngine {
   }
 
   private command(key: Key, host: HostEditor): { consumed: boolean } {
+    // A command line the engine runs takes every key as text, so none of them is a command here.
+    if (this.inner.commandLine?.()) return this.forward(key, host)
     if (isScrollChord(key)) return this.scroll(key, host)
     if (isChord(key) || !isCommandKey(key)) return this.passing(key, host)
     const verdict = this.filter.feed(key, this.inner.mode())
