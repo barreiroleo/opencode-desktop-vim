@@ -209,6 +209,13 @@ describe("VimController lifecycle", () => {
     expect(overlay.attach).toHaveBeenLastCalledWith(replacement)
   })
 
+  it("attaches the overlay again when Vim is turned back on with the editor still focused", () => {
+    editor.focus()
+    controller.disable()
+    controller.enable()
+    expect(overlay.attach).toHaveBeenLastCalledWith(editor)
+  })
+
   it("suspends when focus leaves the editor", () => {
     editor.focus()
     const before = engine.suspended

@@ -120,9 +120,11 @@ export class VimController {
   }
 
   private bind(element: HTMLElement): ComposerDomEditor {
-    if (this.bound?.element === element) return this.bound.host
-    this.unbind()
-    this.bound = { element, host: new ComposerDomEditor(element) }
+    if (this.bound?.element !== element) {
+      this.unbind()
+      this.bound = { element, host: new ComposerDomEditor(element) }
+    }
+    // Also for an editor that stayed bound while Vim was off, which detached the overlay.
     this.deps.overlay.attach(this.enabled ? element : undefined)
     return this.bound.host
   }
