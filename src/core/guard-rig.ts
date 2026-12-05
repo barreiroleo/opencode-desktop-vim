@@ -17,7 +17,7 @@ const flush = async () => {
 export function createGuardRig(text = "", options: { mode?: Mode; cursor?: number } = {}): GuardRig {
   const rig = createRig(text, options)
   const messages: string[] = []
-  const guard = new GuardedEngine({ inner: rig.engine, notify: (message) => messages.push(message) })
+  const guard = new GuardedEngine({ inner: rig.engine, clipboard: rig.clipboard, notify: (message) => messages.push(message) })
   const passed: string[] = []
   const press = async (sequence: string) => {
     for (const key of parseKeys(sequence)) {

@@ -55,6 +55,8 @@ export interface VimEngine {
   pending(): boolean
   /** The editor gained focus, or the user moved the caret. Re-reads it, redraws, and starts recording a first insert. */
   focus(host: HostEditor): void
+  /** What a named register (`a`-`z`) holds, as snapshot text. Engines without registers leave it out. */
+  register?(name: string): string | undefined
   /** The editor lost focus. */
   suspend(): void
   /** Forgets all state and returns to the default mode. */

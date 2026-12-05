@@ -15,8 +15,9 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const config = readConfig(ctx.options)
   const [mode, setMode] = createSignal<Mode>(config.defaultMode)
   const overlay = new DomOverlay()
-  const vimee = new VimeeEngine({ clipboard: createClipboard(ctx), overlay, defaultMode: config.defaultMode })
-  const engine = new GuardedEngine({ inner: vimee })
+  const clipboard = createClipboard(ctx)
+  const vimee = new VimeeEngine({ clipboard, overlay, defaultMode: config.defaultMode })
+  const engine = new GuardedEngine({ inner: vimee, clipboard })
   const controller = new VimController({ engine, overlay, onMode: setMode })
   const enabled = () => ctx.stores.prefs.value.enabled
 

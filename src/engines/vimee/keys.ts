@@ -57,3 +57,8 @@ export const isCommandLineKey = (name: string, phase: string) => COMMAND_LINE.ha
 export const isEscape = (key: VimKey) => key.name === "Escape"
 
 export const isVisualBlockChord = (key: VimKey) => key.ctrl && key.name === "v"
+
+/** Alt+character outside insert mode must not type its character, and has no command. */
+export function swallowsText(key: Key, mode: string): boolean {
+  return key.alt && !key.ctrl && !key.meta && graphemes(key.key).length === 1 && mode !== "insert"
+}

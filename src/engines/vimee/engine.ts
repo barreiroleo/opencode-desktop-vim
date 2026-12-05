@@ -8,9 +8,8 @@ import { HistoryRecall } from "./history-recall"
 import { Drawer, YANK_FLASH_MS } from "./drawer"
 import { leaveInsert, undoRedo, type Landed } from "./host-steps"
 import { enterInsert, type InsertEntry } from "./insert-record"
-import { asMotion, isCommandLineKey, isEscape, isLineBreakChord, isVisualBlockChord, toVimKey, type VimKey } from "./keys"
+import { asMotion, isCommandLineKey, isEscape, isLineBreakChord, isVisualBlockChord, swallowsText, toVimKey, type VimKey } from "./keys"
 import { processKey, type Step } from "./process-key"
-import { graphemes } from "../../hosts/codec"
 import { PutFlow } from "./put-flow"
 import { clipboardWrites } from "./registers"
 import { textObjectAlias } from "./text-objects"
@@ -56,6 +55,10 @@ export class VimeeEngine implements VimEngine {
     return !this.isIdle()
   }
 
+  register(name: string): string | undefined {
+    return this.vim.registers[name]
+  }
+
   /** Insert typing is native, so a first insert that began before any key needs its entry snapshot taken here. */
   focus(host: HostEditor): void {
     const snap = host.snapshot()
@@ -89,17 +92,12 @@ export class VimeeEngine implements VimEngine {
 
   handleKey(key: Key, host: HostEditor): { consumed: boolean } {
     const vimKey = toVimKey(key)
-    if (!vimKey) return { consumed: this.swallowsText(key) }
+    if (!vimKey) return { consumed: swallowsText(key, this.vim.mode) }
     if (this.puts.reading) {
       this.puts.enqueue(vimKey, host)
       return { consumed: true }
     }
     return this.handle(vimKey, host)
-  }
-
-  /** Alt+character outside insert mode must not type its character, and has no command. */
-  private swallowsText(key: Key): boolean {
-    return key.alt && !key.ctrl && !key.meta && graphemes(key.key).length === 1 && this.vim.mode !== "insert"
   }
 
   private handle(key: VimKey, host: HostEditor): { consumed: boolean } {

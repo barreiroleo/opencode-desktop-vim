@@ -1,13 +1,17 @@
-import type { HostEditor, Key, Mode, VimEngine } from "./ports"
+import { InsertChords } from "./insert-chords"
+import { OneShot } from "./one-shot"
+import type { Clipboard, HostEditor, Key, Mode, VimEngine } from "./ports"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
 
 export interface GuardDeps {
   inner: VimEngine
+  clipboard?: Clipboard
   /** Shows a short message to the user. */
   notify?: (message: string) => void
 }
 
 const ESCAPE: Key = { key: "Escape", ctrl: false, alt: false, meta: false, shift: false }
+const plain = (key: string): Key => ({ ...ESCAPE, key })
 
 /** Ctrl-[ is Esc. */
 const normalize = (key: Key): Key => (key.ctrl && key.key === "[" ? ESCAPE : key)
@@ -20,18 +24,27 @@ const COMMAND_NAMES = new Set(["Enter", "Escape", "Backspace"])
 /** A character or one of the few named keys that take part in a Vim command. Modifiers and F-keys do not. */
 const isCommandKey = (key: Key) => COMMAND_NAMES.has(key.key) || [...key.key].length === 1
 
+const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
+
 /**
  * Wraps any engine with the behaviour that does not depend on it: key sequences the engine does not implement are
- * consumed whole, so they never type text or submit the prompt.
+ * consumed whole, so they never type text or submit the prompt, and insert-mode chords edit through the host.
  */
 export class GuardedEngine implements VimEngine {
   private readonly filter = new UnsupportedFilter()
+  private readonly chords: InsertChords
+  private readonly oneShot = new OneShot()
   private readonly inner: VimEngine
   private readonly notify: (message: string) => void
 
   constructor(deps: GuardDeps) {
     this.inner = deps.inner
     this.notify = deps.notify ?? (() => undefined)
+    this.chords = new InsertChords({
+      clipboard: deps.clipboard ?? NO_CLIPBOARD,
+      register: (name) => this.inner.register?.(name),
+      notify: this.notify,
+    })
   }
 
   mode(): Mode {
@@ -39,7 +52,11 @@ export class GuardedEngine implements VimEngine {
   }
 
   pending(): boolean {
-    return this.inner.pending() || this.filter.busy
+    return this.inner.pending() || this.filter.busy || this.chords.waiting
+  }
+
+  register(name: string): string | undefined {
+    return this.inner.register?.(name)
   }
 
   /** The text of a command line being swallowed, for display. */
@@ -49,25 +66,44 @@ export class GuardedEngine implements VimEngine {
 
   handleKey(raw: Key, host: HostEditor): { consumed: boolean } {
     const key = normalize(raw)
-    if (isChord(key) || !isCommandKey(key)) return this.passing(key, host)
-    const verdict = this.filter.feed(key, this.inner.mode())
-    if (verdict.kind === "discard") return this.discard(verdict, host)
-    return this.forward(key, host)
+    if (this.inner.mode() === "insert") return this.insert(key, host)
+    if (this.oneShot.active && this.endsOneShot(key)) return this.finishOneShot(host)
+    const result = this.command(key, host)
+    return this.oneShot.active ? this.afterOneShotKey(key, host, result) : result
   }
 
   focus(host: HostEditor): void {
-    this.filter.clear()
+    this.clear()
     this.inner.focus(host)
   }
 
   suspend(): void {
-    this.filter.clear()
+    this.clear()
     this.inner.suspend()
   }
 
   reset(): void {
-    this.filter.clear()
+    this.clear()
     this.inner.reset()
+  }
+
+  private clear() {
+    this.filter.clear()
+    this.chords.cancel()
+    this.oneShot.cancel()
+  }
+
+  private insert(key: Key, host: HostEditor): { consumed: boolean } {
+    if (this.chords.handle(key, host)) return { consumed: true }
+    if (key.ctrl && key.key.toLowerCase() === "o" && !key.shift) return this.startOneShot(host)
+    return this.inner.handleKey(key, host)
+  }
+
+  private command(key: Key, host: HostEditor): { consumed: boolean } {
+    if (isChord(key) || !isCommandKey(key)) return this.passing(key, host)
+    const verdict = this.filter.feed(key, this.inner.mode())
+    if (verdict.kind === "discard") return this.discard(verdict, host)
+    return this.forward(key, host)
   }
 
   /** Chords, modifiers and named keys are no part of a command, but while a swallow goes on nothing reaches the engine. */
@@ -85,6 +121,37 @@ export class GuardedEngine implements VimEngine {
   private discard(verdict: Extract<Verdict, { kind: "discard" }>, host: HostEditor): { consumed: boolean } {
     if (verdict.cancel && this.inner.pending()) this.inner.handleKey(ESCAPE, host)
     if (verdict.message) this.notify(verdict.message)
+    return { consumed: true }
+  }
+
+  private startOneShot(host: HostEditor): { consumed: boolean } {
+    const from = host.snapshot()
+    this.oneShot.begin(from)
+    this.inner.handleKey(ESCAPE, host)
+    // Esc steps back one unit, but Vim's caret stays put unless it was past the last character.
+    const atLineEnd = (from.text[from.cursor] ?? "\n") === "\n"
+    if (!atLineEnd) {
+      host.setCursor(from.cursor)
+      this.inner.focus(host)
+    }
+    return { consumed: true }
+  }
+
+  /** Esc and Enter end the one-shot without running a command. Enter would submit the prompt. */
+  private endsOneShot(key: Key): boolean {
+    return !this.pending() && (key.key === "Escape" || key.key === "Enter") && !isChord(key)
+  }
+
+  /** After a key of the one-shot command: once the engine is idle again in normal mode, back to insert. */
+  private afterOneShotKey(key: Key, host: HostEditor, result: { consumed: boolean }) {
+    this.oneShot.note(key.key)
+    if (this.inner.mode() !== "normal") this.oneShot.cancel()
+    else if (!this.pending()) this.finishOneShot(host)
+    return result
+  }
+
+  private finishOneShot(host: HostEditor): { consumed: boolean } {
+    this.inner.handleKey(plain(this.oneShot.end(host.snapshot())), host)
     return { consumed: true }
   }
 }
