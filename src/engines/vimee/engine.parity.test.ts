@@ -77,6 +77,17 @@ const CASES: Array<[string, string]> = [
   ["one two", "vex"],
   ["one two three", "wvey$p"],
   ["one two three", "yw$p"],
+  ["abcd\nefgh\nijkl", "<C-v>ljd"],
+  ["abcd\nefgh\nijkl", "l<C-v>jld"],
+  ["abcd\nefgh\nijkl", "<C-v>jjx"],
+  ["abcd\nefgh\nijkl", "<C-v>jIX<Esc>"],
+  ["abcd\nefgh\nijkl", "l<C-v>jAX<Esc>"],
+  ["abcd\nefgh\nijkl", "<C-v>jcXY<Esc>"],
+  ["abcd\nefgh\nijkl", "<C-v>jlcXY<Esc>"],
+  ["abcd\nef\nijkl", "lll<C-v>jjAX<Esc>"],
+  ["abcd\nef\nijkl", "lll<C-v>jjIX<Esc>"],
+  ["abcd\nefgh\nijkl", "<C-v>jlokd"],
+  ["abcd\nefgh\nijkl", "l<C-v>jlOd"],
 ]
 
 const usesUndo = (keys: string) => keys.includes("u") || keys.includes("<C-r>")

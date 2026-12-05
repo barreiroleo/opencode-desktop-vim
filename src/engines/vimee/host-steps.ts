@@ -1,6 +1,7 @@
 import { resetContext, type VimContext } from "@vimee/core"
-import type { HostEditor } from "../../core/ports"
-import { clampNormal, positionOf } from "./buffer"
+import type { HostEditor, Snapshot } from "../../core/ports"
+import { repeatBlockInsert } from "./block-insert"
+import { clampNormal, offsetOf, positionOf } from "./buffer"
 import { changeWithInsert, type InsertEntry } from "./insert-record"
 import { collapseChange } from "./undo-group"
 
@@ -18,13 +19,23 @@ function settleCursor(host: HostEditor, text: string, current: number, wanted: n
   return cursor
 }
 
-/** Esc in insert mode: closes the typed change, steps the caret back one character and returns to normal mode. */
-export function leaveInsert(host: HostEditor, vim: VimContext, insert: InsertEntry | undefined): Landed {
+/** Where Esc puts the caret: one character back, or at the block's top-left corner after a block insert. */
+function escapeCursor(snap: Snapshot, block: { startLine: number; left?: number } | undefined): number {
+  if (block?.left !== undefined) return offsetOf(snap.text, { line: block.startLine, col: block.left })
+  const moveLeft = snap.cursor > 0 && snap.text[snap.cursor - 1] !== "\n"
+  return moveLeft ? snap.cursor - 1 : snap.cursor
+}
+
+/** Esc in insert mode: closes the typed change and returns to normal mode. */
+export function leaveInsert(host: HostEditor, vim: VimContext, entry: InsertEntry | undefined): Landed {
+  const block = vim.blockInsert && entry?.block ? { ...vim.blockInsert, ...entry.block } : undefined
+  // A block insert is one undo step with the typing it repeats, and is not replayed by `.`.
+  const insert = block && entry ? { ...entry, origin: entry.origin ?? entry.text } : entry
+  if (block && entry) repeatBlockInsert(host, block, entry.text, block.append)
   if (insert?.origin !== undefined) collapseChange(host, insert.origin)
   const snap = host.snapshot()
-  const lastChange = insert ? changeWithInsert(insert, snap.text) : vim.lastChange
-  const moveLeft = snap.cursor > 0 && snap.text[snap.cursor - 1] !== "\n"
-  const cursor = settleCursor(host, snap.text, snap.cursor, moveLeft ? snap.cursor - 1 : snap.cursor)
+  const lastChange = insert && !block ? changeWithInsert(insert, snap.text) : vim.lastChange
+  const cursor = settleCursor(host, snap.text, snap.cursor, escapeCursor(snap, block))
   const next = {
     ...resetContext(vim),
     mode: "normal" as const,

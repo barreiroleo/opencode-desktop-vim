@@ -11,7 +11,7 @@ const defaultSchedule = (fn: () => void, ms: number) => {
 
 /** Draws the overlay for the engine's current state and owns the yank flash that fades out by itself. */
 export class Drawer {
-  private flash: { span: Span; cancel: () => void } | undefined
+  private flash: { spans: readonly Span[]; cancel: () => void } | undefined
   private lastText = ""
 
   constructor(
@@ -25,12 +25,12 @@ export class Drawer {
     const vim = this.state()
     const mode = vim.mode as Mode
     if (mode !== "normal") this.cancelFlash()
-    render(this.overlay, { mode, text, cursor: vim.cursor, anchor: vim.visualAnchor, yank: this.flash?.span })
+    render(this.overlay, { mode, text, cursor: vim.cursor, anchor: vim.visualAnchor, yank: this.flash?.spans })
   }
 
-  startFlash(span: Span) {
+  startFlash(spans: readonly Span[]) {
     this.cancelFlash()
-    this.flash = { span, cancel: this.schedule(() => this.endFlash(), YANK_FLASH_MS) }
+    this.flash = { spans, cancel: this.schedule(() => this.endFlash(), YANK_FLASH_MS) }
   }
 
   cancelFlash() {

@@ -1,4 +1,7 @@
-export type Mode = "normal" | "insert" | "visual" | "visual-line"
+export type Mode = "normal" | "insert" | "visual" | "visual-line" | "visual-block"
+
+/** Units [from, to) of the encoded text. */
+export type Span = readonly [from: number, to: number]
 
 export interface Key {
   key: string
@@ -40,7 +43,8 @@ export interface Clipboard {
 
 export interface Overlay {
   caret(mode: Mode, offset: number): void
-  highlight(kind: "visual" | "yank", from: number, to: number): void
+  /** One highlight per kind. A block selection has one span per line. */
+  highlight(kind: "visual" | "yank", spans: readonly Span[]): void
   clear(): void
 }
 

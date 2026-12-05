@@ -29,14 +29,14 @@ const isPrintable = (name: string) => [...name].length === 1
 
 /**
  * Ctrl chords the engine owns. Ctrl-J is a line break in insert mode and `j` elsewhere (the app binds it to the
- * bottom panel). Ctrl-N/P are `j`/`k` outside insert mode, where the host keeps them.
+ * bottom panel). Ctrl-N/P are `j`/`k` and Ctrl-V is visual block, both outside insert mode, where the host keeps them.
  */
 function isCtrlChordForEngine(key: Key, mode: Mode): boolean {
   if (!key.ctrl) return false
   const name = key.key.toLowerCase()
   if (key.key === "[" || name === "r" || name === "j") return true
   if (mode === "insert") return false
-  return name === "n" || name === "p"
+  return name === "n" || name === "p" || (name === "v" && !key.shift)
 }
 
 /** The vertical motion a key stands for, whether it is `j`/`k` or Ctrl-J/N/P. */

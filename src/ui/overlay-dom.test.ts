@@ -41,19 +41,22 @@ describe("DomOverlay", () => {
   })
 
   it("does nothing for highlights when the API is missing", () => {
-    expect(() => overlay.highlight("yank", 0, 2)).not.toThrow()
+    expect(() => overlay.highlight("yank", [[0, 2]])).not.toThrow()
   })
 
   it("draws highlights through the Custom Highlight API when the browser has it", () => {
     const registry = new Map<string, unknown>()
     class FakeHighlight {
-      constructor(readonly range: Range) {}
+      readonly ranges: Range[]
+      constructor(...ranges: Range[]) {
+        this.ranges = ranges
+      }
     }
     Object.assign(window, { CSS: { highlights: registry } })
     Object.assign(globalThis, { Highlight: FakeHighlight })
-    overlay.highlight("visual", 1, 3)
+    overlay.highlight("visual", [[1, 3]])
     const drawn = registry.get("vim-visual") as FakeHighlight
-    expect(drawn.range.toString()).toBe("el")
+    expect(drawn.ranges.map(String)).toEqual(["el"])
     overlay.clear()
     expect(registry.size).toBe(0)
     Reflect.deleteProperty(window, "CSS")

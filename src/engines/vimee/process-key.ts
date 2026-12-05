@@ -8,6 +8,7 @@ import {
   type VimAction,
   type VimContext,
 } from "@vimee/core"
+import { startBlockChange, swapCorners } from "./block"
 import type { MotionBuffer } from "./buffer"
 import { executeTextObject } from "./text-object-exec"
 import { resolvePromptTextObject, textObjectOperator } from "./text-objects"
@@ -37,8 +38,18 @@ export function processKey(ctx: VimContext, buffer: MotionBuffer, key: string, c
   return step
 }
 
+/** The block-mode keys vimee 0.3 lacks or gets wrong. */
+function blockKey(ctx: VimContext, buffer: MotionBuffer, key: string): Step | undefined {
+  if (ctx.mode !== "visual-block" || ctx.phase !== "idle" || !ctx.visualAnchor) return undefined
+  if (key === "O") return swapCorners(ctx)
+  if (key === "c") return startBlockChange(ctx, runVimee(ctx, buffer, "d", false))
+  return undefined
+}
+
 function dispatch(ctx: VimContext, buffer: MotionBuffer, key: string, ctrl: boolean): Step {
   if (ctrl || ctx.mode === "insert") return runVimee(ctx, buffer, key, ctrl)
+  const block = blockKey(ctx, buffer, key)
+  if (block) return block
   if (key === "." && ctx.mode === "normal" && ctx.phase === "idle" && ctx.lastChange.length) {
     return repeatLastChange(ctx, buffer)
   }

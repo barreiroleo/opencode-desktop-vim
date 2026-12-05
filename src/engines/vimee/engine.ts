@@ -7,14 +7,14 @@ import { minimalEdit } from "./diff"
 import { HistoryRecall } from "./history-recall"
 import { Drawer, YANK_FLASH_MS } from "./drawer"
 import { leaveInsert, undoRedo, type Landed } from "./host-steps"
-import type { InsertEntry } from "./insert-record"
-import { asMotion, isCommandLineKey, isEscape, isLineBreakChord, toVimKey, type VimKey } from "./keys"
+import { enterInsert, type InsertEntry } from "./insert-record"
+import { asMotion, isCommandLineKey, isEscape, isLineBreakChord, isVisualBlockChord, toVimKey, type VimKey } from "./keys"
 import { processKey, type Step } from "./process-key"
 import { graphemes } from "../../hosts/codec"
 import { PutFlow } from "./put-flow"
 import { clipboardWrites } from "./registers"
 import { textObjectAlias } from "./text-objects"
-import { flashSpan } from "./view"
+import { flashSpans } from "./view"
 
 export { YANK_FLASH_MS }
 
@@ -26,7 +26,7 @@ export interface VimeeDeps {
   schedule?: (fn: () => void, ms: number) => () => void
 }
 
-const MODES = new Set<string>(["normal", "insert", "visual", "visual-line"])
+const MODES = new Set<string>(["normal", "insert", "visual", "visual-line", "visual-block"])
 
 export class VimeeEngine implements VimEngine {
   private vim: VimContext
@@ -146,7 +146,7 @@ export class VimeeEngine implements VimEngine {
     if (normal && this.canUndo() && key.name === "u" && !key.ctrl) return this.undoRedo(false, host)
     const redo = key.ctrl && key.name === "r"
     if (normal && this.canUndo() && redo) return this.undoRedo(true, host)
-    if (key.ctrl) return { consumed: false }
+    if (key.ctrl && !isVisualBlockChord(key)) return { consumed: false }
     if (this.needsClipboard(key)) return this.puts.start(key, host, snap)
     this.execute(key, host, snap)
     return { consumed: true }
@@ -222,7 +222,7 @@ export class VimeeEngine implements VimEngine {
     if (edit || cursor !== snap.cursor) host.setCursor(cursor)
     for (const text of clipboardWrites(step, host)) this.deps.clipboard.write(text).catch(() => undefined)
     this.updateFlash(before, key, step, ctx, snap.text, text)
-    this.insert = ctx.mode === "insert" ? (this.insert ?? { text, cursor, keys: ctx.pendingChange, origin: edit ? snap.text : undefined }) : undefined
+    this.insert = ctx.mode === "insert" ? enterInsert(this.insert, ctx, before, key, { text, cursor, origin: edit ? snap.text : undefined }) : undefined
     this.vim = { ...ctx, cursor: positionOf(text, cursor) }
     this.lastCursor = cursor
     this.redraw(text)
@@ -235,8 +235,8 @@ export class VimeeEngine implements VimEngine {
   }
 
   private updateFlash(before: VimContext, key: string, step: Step, ctx: VimContext, oldText: string, text: string) {
-    const span = flashSpan(before, key, step, ctx, oldText, text)
-    if (span) this.drawer.startFlash(span)
+    const spans = flashSpans(before, key, step, ctx, oldText, text)
+    if (spans?.length) this.drawer.startFlash(spans)
   }
 
   private redraw(text: string) {

@@ -32,6 +32,8 @@ GUI plugins do not load in the web UI. Bundles reach the windows only through El
 - A capture-phase `keydown` listener on `window` runs before the app keymap. `preventDefault` plus `stopImmediatePropagation` hides the key from it.
 - Escape is bound to `prompt.stop`. It interrupts a running session, unless a popover is open.
 - Synthetic `KeyboardEvent("keydown")` on the editor works. Enter submits, and ArrowUp on an empty prompt recalls history.
+- Shift+Enter inserts a line break with `document.execCommand("insertLineBreak")`, so `HostEditor.lineBreak()` does the same for Ctrl-J.
+- Ctrl+J is bound to `bottom.toggle` (`mod+j`), and Ctrl+V pastes natively. The engine consumes both in the capture phase, so the app never sees them.
 - The suggestion popover is open while `[data-component="composer-suggestions"]` exists. The editor has no aria state in 2.4.3.
 - The history popover adds `[data-history-preview]` and moves focus to `input[role="combobox"][aria-label="Prompt history"]`.
 - `ComposerPill` renders only inside a session, not on the new-session screen.

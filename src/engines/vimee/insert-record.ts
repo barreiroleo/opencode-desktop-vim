@@ -1,4 +1,6 @@
 // Adapted from opencode-vim (MIT, Tarquinen), src/vim/vimee.ts (recordNativeChange). See THIRD_PARTY_NOTICES.md.
+import type { VimContext } from "@vimee/core"
+import { blockBounds } from "./block"
 
 /** Where an insert started. Typing is native, so the engine only sees the text before and after. */
 export interface InsertEntry {
@@ -8,6 +10,24 @@ export interface InsertEntry {
   keys: string[]
   /** The text before the command that entered insert mode, when that command changed it (`c`, `s`, `o`...). */
   origin?: string
+  /** Set for a block `I`, `A` or `c`. `A` repeats its text on short lines too, padding them. `left` is the block's corner where `I` and `A` leave the caret. */
+  block?: { append: boolean; left?: number }
+}
+
+/** The entry of the insert a command just started. An insert that was already running stays as it is. */
+export function enterInsert(
+  running: InsertEntry | undefined,
+  ctx: Pick<VimContext, "pendingChange" | "blockInsert">,
+  before: Pick<VimContext, "cursor" | "visualAnchor">,
+  key: string,
+  start: { text: string; cursor: number; origin?: string },
+): InsertEntry {
+  if (running) return running
+  const block = ctx.blockInsert && before.visualAnchor && {
+    append: key === "A",
+    left: key === "c" ? undefined : blockBounds(before.cursor, before.visualAnchor).left,
+  }
+  return { ...start, keys: ctx.pendingChange, ...(block ? { block } : {}) }
 }
 
 const KEY_FOR_CHAR: Record<string, string> = { "\n": "Enter", "\t": "Tab" }

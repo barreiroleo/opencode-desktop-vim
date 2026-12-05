@@ -1,4 +1,4 @@
-import type { Mode, Overlay } from "../core/ports"
+import type { Mode, Overlay, Span } from "../core/ports"
 import { Codec } from "../hosts/codec"
 import { planRange, readModel, type Model } from "../hosts/offsets"
 
@@ -47,15 +47,20 @@ export class DomOverlay implements Overlay {
     this.drawCaret(mode, offset)
   }
 
-  highlight(kind: HighlightKind, from: number, to: number) {
+  highlight(kind: HighlightKind, spans: readonly Span[]) {
     const registry = this.registry()
     const model = this.model()
-    if (!registry || !model || from >= to) return
+    if (!registry || !model) return
+    const ranges = spans.filter(([from, to]) => from < to).map(([from, to]) => this.domRange(model, from, to))
+    if (ranges.length) registry.set(HIGHLIGHT_NAMES[kind], new Highlight(...ranges))
+  }
+
+  private domRange(model: Model, from: number, to: number): Range {
     const { start, end } = planRange(model, from, to)
     const range = this.doc.createRange()
     range.setStart(start.node, start.offset)
     range.setEnd(end.node, end.offset)
-    registry.set(HIGHLIGHT_NAMES[kind], new Highlight(range))
+    return range
   }
 
   clear() {
@@ -116,10 +121,7 @@ export class DomOverlay implements Overlay {
   }
 
   private unitRect(model: Model, offset: number): DOMRect | undefined {
-    const { start, end } = planRange(model, offset, offset + 1)
-    const range = this.doc.createRange()
-    range.setStart(start.node, start.offset)
-    range.setEnd(end.node, end.offset)
+    const range = this.domRange(model, offset, offset + 1)
     const rect = range.getClientRects()[0] ?? range.getBoundingClientRect()
     return rect.height > 0 ? rect : undefined
   }

@@ -31,7 +31,7 @@ export function toVimKey(key: Key): VimKey | undefined {
   return graphemes(key.key).length === 1 ? { name: key.key, ctrl: false } : undefined
 }
 
-const CTRL_CHORDS = new Set(["r", "j", "n", "p"])
+const CTRL_CHORDS = new Set(["r", "j", "n", "p", "v"])
 
 function ctrlKey(name: string): VimKey | undefined {
   if (name === "[") return { name: "Escape", ctrl: false }
@@ -52,3 +52,5 @@ export const isLineBreakChord = (key: VimKey) => key.ctrl && key.name === "j"
 export const isCommandLineKey = (name: string) => COMMAND_LINE.has(name)
 
 export const isEscape = (key: VimKey) => key.name === "Escape"
+
+export const isVisualBlockChord = (key: VimKey) => key.ctrl && key.name === "v"

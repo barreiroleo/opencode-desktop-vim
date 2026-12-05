@@ -1,4 +1,4 @@
-import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Snapshot } from "../../core/ports"
+import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Snapshot, Span } from "../../core/ports"
 import { Codec } from "../../hosts/codec"
 import { VimeeEngine } from "./engine"
 
@@ -150,9 +150,11 @@ export class FakeOverlay implements Overlay {
     this.calls.push(`caret:${mode}:${offset}`)
   }
 
-  highlight(kind: "visual" | "yank", from: number, to: number) {
-    this.highlights.push([kind, from, to])
-    this.calls.push(`highlight:${kind}:${from}:${to}`)
+  highlight(kind: "visual" | "yank", spans: readonly Span[]) {
+    for (const [from, to] of spans) {
+      this.highlights.push([kind, from, to])
+      this.calls.push(`highlight:${kind}:${from}:${to}`)
+    }
   }
 
   clear() {
