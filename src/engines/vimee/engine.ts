@@ -133,7 +133,7 @@ export class VimeeEngine implements VimEngine {
   private handleCommand(key: VimKey, host: HostEditor): { consumed: boolean } {
     const snap = host.snapshot()
     this.syncFromHost(snap.text, snap.cursor)
-    if (isCommandLineKey(key.name)) return this.ignore(snap.text)
+    if (isCommandLineKey(key.name, this.vim.phase)) return this.ignore(snap.text)
     const idle = this.isIdle()
     const normal = this.vim.mode === "normal"
     if (normal && idle && isEscape(key)) return { consumed: false }

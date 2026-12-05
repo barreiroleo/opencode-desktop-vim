@@ -218,7 +218,7 @@ export function createRig(text = "", options: { mode?: Mode; cursor?: number } =
   return { engine, host, clipboard, overlay, passed, press }
 }
 
-function nativeKey(host: FakeHost, key: Key) {
+export function nativeKey(host: FakeHost, key: Key) {
   if (key.key === "Enter") host.type("\n")
   else if (key.key === "Backspace") host.backspace()
   else if ([...key.key].length === 1) host.type(key.key)

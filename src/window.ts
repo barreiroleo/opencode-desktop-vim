@@ -3,6 +3,7 @@ import { createEffect, createSignal, on } from "solid-js"
 import { createClipboard } from "./clipboard/window"
 import { readConfig } from "./config"
 import { VimController } from "./core/controller"
+import { GuardedEngine } from "./core/guard"
 import type { Mode } from "./core/ports"
 import { VimeeEngine } from "./engines/vimee/engine"
 import { DomOverlay } from "./ui/overlay-dom"
@@ -14,7 +15,8 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const config = readConfig(ctx.options)
   const [mode, setMode] = createSignal<Mode>(config.defaultMode)
   const overlay = new DomOverlay()
-  const engine = new VimeeEngine({ clipboard: createClipboard(ctx), overlay, defaultMode: config.defaultMode })
+  const vimee = new VimeeEngine({ clipboard: createClipboard(ctx), overlay, defaultMode: config.defaultMode })
+  const engine = new GuardedEngine({ inner: vimee })
   const controller = new VimController({ engine, overlay, onMode: setMode })
   const enabled = () => ctx.stores.prefs.value.enabled
 

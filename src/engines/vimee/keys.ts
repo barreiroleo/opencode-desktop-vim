@@ -49,7 +49,10 @@ export function asMotion(key: VimKey): VimKey {
 
 export const isLineBreakChord = (key: VimKey) => key.ctrl && key.name === "j"
 
-export const isCommandLineKey = (name: string) => COMMAND_LINE.has(name)
+/** Phases where the next key is an argument (`f/`, `r/`, `"/`), even when it is a command-line key. */
+const ARGUMENT_PHASES = new Set<string>(["char-pending", "register-pending", "mark-pending", "jump-mark-pending"])
+
+export const isCommandLineKey = (name: string, phase: string) => COMMAND_LINE.has(name) && !ARGUMENT_PHASES.has(phase)
 
 export const isEscape = (key: VimKey) => key.name === "Escape"
 
