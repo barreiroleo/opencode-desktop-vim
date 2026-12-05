@@ -1,33 +1,43 @@
-import type { Mode } from "./core/ports"
-
 export interface VimConfig {
-  defaultMode: Extract<Mode, "insert" | "normal">
-  modeIndicator: "full" | "none"
+  composer: {
+    /** The mode and the pending keys at the right end of the composer toolbar. */
+    modeIndicator: boolean
+    /** A coloured border on the composer's left edge for the mode. */
+    modeBorder: boolean
+  }
+  /** A window-wide bar at the bottom with the mode, which also takes the command line and messages. */
+  statusBar: boolean
 }
 
-const DEFAULTS: VimConfig = { defaultMode: "insert", modeIndicator: "full" }
-const CHOICES = {
-  defaultMode: ["insert", "normal"],
-  modeIndicator: ["full", "none"],
-} as const
+const DEFAULTS: VimConfig = { composer: { modeIndicator: true, modeBorder: true }, statusBar: false }
 
 type Warn = (message: string) => void
 
-function readChoice<K extends keyof VimConfig>(source: Record<string, unknown>, key: K, warn: Warn): VimConfig[K] {
+const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value)
+
+function readFlag(source: Record<string, unknown>, key: string, fallback: boolean, warn: Warn, path: string): boolean {
   const value = source[key]
-  if (value === undefined) return DEFAULTS[key]
-  if ((CHOICES[key] as readonly unknown[]).includes(value)) return value as VimConfig[K]
-  warn(`opencode-desktop-vim: invalid ${key} ${JSON.stringify(value)}, using "${DEFAULTS[key]}"`)
-  return DEFAULTS[key]
+  if (value === undefined) return fallback
+  if (typeof value === "boolean") return value
+  warn(`opencode-desktop-vim: invalid ${path}${key} ${JSON.stringify(value)}, using ${fallback}`)
+  return fallback
+}
+
+function readComposer(value: unknown, warn: Warn): VimConfig["composer"] {
+  if (value !== undefined && !isObject(value)) warn(`opencode-desktop-vim: invalid composer ${JSON.stringify(value)}, using the defaults`)
+  const source = isObject(value) ? value : {}
+  return {
+    modeIndicator: readFlag(source, "modeIndicator", DEFAULTS.composer.modeIndicator, warn, "composer."),
+    modeBorder: readFlag(source, "modeBorder", DEFAULTS.composer.modeBorder, warn, "composer."),
+  }
 }
 
 /** Reads the plugin options of `opencode.json`: the `vim` object when there is one, else the options themselves. */
 export function readConfig(options: unknown, warn: Warn = console.warn): VimConfig {
-  const root = typeof options === "object" && options !== null ? (options as Record<string, unknown>) : {}
-  const nested = root.vim
-  const source = typeof nested === "object" && nested !== null ? (nested as Record<string, unknown>) : root
+  const root = isObject(options) ? options : {}
+  const source = isObject(root.vim) ? root.vim : root
   return {
-    defaultMode: readChoice(source, "defaultMode", warn),
-    modeIndicator: readChoice(source, "modeIndicator", warn),
+    composer: readComposer(source.composer, warn),
+    statusBar: readFlag(source, "statusBar", DEFAULTS.statusBar, warn, ""),
   }
 }

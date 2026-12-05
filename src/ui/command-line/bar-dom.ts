@@ -1,4 +1,5 @@
 import { ComposerAnchor } from "../composer-anchor"
+import { lineParts } from "../line-parts"
 import type { BarView } from "./bar-view"
 
 export const BAR_CLASS = "vim-cmdline"
@@ -37,7 +38,7 @@ export class CommandLineBar {
     bar.hidden = false
     bar.dataset.kind = view.kind
     bar.style.fontFamily = this.font()
-    bar.replaceChildren(...this.parts(view))
+    bar.replaceChildren(...lineParts(this.doc, BAR_CLASS, view))
     this.place()
   }
 
@@ -45,18 +46,6 @@ export class CommandLineBar {
     this.anchor.dispose()
     this.bar?.remove()
     this.bar = undefined
-  }
-
-  private parts(view: BarView): HTMLElement[] {
-    if (view.kind === "message") return [this.span("text", view.text)]
-    return [this.span("text", view.before), this.span("caret", view.at || BLANK), this.span("text", view.after)]
-  }
-
-  private span(kind: "text" | "caret", text: string): HTMLElement {
-    const el = this.doc.createElement("span")
-    el.className = `${BAR_CLASS}-${kind}`
-    el.textContent = text
-    return el
   }
 
   private hide() {

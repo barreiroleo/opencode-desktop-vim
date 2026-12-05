@@ -27,6 +27,11 @@ export class ComposerAnchor {
     return this.editor?.closest<HTMLElement>(COMPOSER) ?? undefined
   }
 
+  /** The composer is on screen: its editor is still in the document and the composer has a size. */
+  get visible(): boolean {
+    return !!this.editor?.isConnected && (this.composer?.getBoundingClientRect().width ?? 0) > 0
+  }
+
   attach(editor: HTMLElement | undefined) {
     if (editor === this.editor) return
     this.stop()

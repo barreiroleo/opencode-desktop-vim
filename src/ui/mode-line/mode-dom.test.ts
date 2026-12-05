@@ -75,6 +75,19 @@ describe("ModeIndicator", () => {
     expect(text()?.style.top).toBe("1012px")
   })
 
+  it("draws only the parts that are asked for", () => {
+    indicator.dispose()
+    indicator = new ModeIndicator(window, () => "monospace", { text: true, border: false })
+    indicator.attach(editor)
+    indicator.render({ tone: "insert", text: "x" })
+    expect([stripe(), text()?.textContent]).toEqual([null, "x"])
+    indicator.dispose()
+    indicator = new ModeIndicator(window, () => "monospace", { text: false, border: true })
+    indicator.attach(editor)
+    indicator.render({ tone: "insert", text: "x" })
+    expect([stripe()?.hidden, text()]).toEqual([false, null])
+  })
+
   it("retones both elements", () => {
     indicator.render({ tone: "insert", text: "x" })
     indicator.render({ tone: "visual", text: "y" })

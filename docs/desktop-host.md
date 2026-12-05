@@ -43,6 +43,7 @@ GUI plugins do not load in the web UI. Bundles reach the windows only through El
 - The toolbar row is `[data-slot="composer-controls"]` (a scrolling row of the agent, model and variant controls) followed by `[data-slot="composer-actions"]` (send).
 - The variant control is `opacity: 0` until the composer is hovered or the control is focused, but keeps its box. Any overlay in the toolbar has to skip invisible controls and react to hover.
 - The mode text and stripe and the command-line bar are fixed elements measured from the composer, so they work on the new-session screen too, which has the same composer. The stripe is an inset shadow over the composer rect with its border radius.
+- The status bar is an element handed to the `window.bottom` slot, a window-wide strip after the main content (24px here). It hides itself while no composer is on screen, since the slot renders on every screen, Home included. App toasts are fixed above it and do not overlap it.
 
 ## Clipboard
 

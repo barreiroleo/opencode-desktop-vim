@@ -18,6 +18,14 @@ export function placeMode(lastVisibleRight: number, actions: Edge | undefined, c
   return left >= lastVisibleRight + GAP ? left : undefined
 }
 
+/** Which of the two parts of the indicator are drawn. */
+export interface ModeParts {
+  /** The text at the right end of the toolbar. */
+  text: boolean
+  /** The colour stripe on the composer's left edge. */
+  border: boolean
+}
+
 /**
  * The mode as a colour stripe on the composer's left edge and as text at the right end of its toolbar. Both are
  * fixed elements measured from the composer, so the app's DOM is never touched.
@@ -32,6 +40,7 @@ export class ModeIndicator {
   constructor(
     private readonly win: Window = window,
     private readonly font: () => string = () => "",
+    private readonly parts: ModeParts = { text: true, border: true },
   ) {
     this.doc = win.document
     this.anchor = new ComposerAnchor(win, () => this.view && this.place())
@@ -45,9 +54,11 @@ export class ModeIndicator {
     this.view = view
     if (!view) return void this.hide()
     const { stripe, text } = this.elements()
-    for (const el of [stripe, text]) el.dataset.tone = view.tone
-    text.style.fontFamily = this.font()
-    text.textContent = view.text
+    for (const el of [stripe, text]) if (el) el.dataset.tone = view.tone
+    if (text) {
+      text.style.fontFamily = this.font()
+      text.textContent = view.text
+    }
     this.place()
   }
 
@@ -59,8 +70,8 @@ export class ModeIndicator {
   }
 
   private elements() {
-    this.stripe ??= this.create(STRIPE_CLASS)
-    this.text ??= this.create(TEXT_CLASS)
+    if (this.parts.border) this.stripe ??= this.create(STRIPE_CLASS)
+    if (this.parts.text) this.text ??= this.create(TEXT_CLASS)
     return { stripe: this.stripe, text: this.text }
   }
 
@@ -78,16 +89,19 @@ export class ModeIndicator {
 
   private place() {
     const composer = this.anchor.composer
-    if (!composer || !this.stripe || !this.text) return this.hide()
-    const box = composer.getBoundingClientRect()
-    this.stripe.hidden = false
-    this.stripe.style.borderRadius = this.win.getComputedStyle(composer).borderRadius
-    Object.assign(this.stripe.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` })
-    this.placeText(composer)
+    if (!composer || !this.anchor.visible) return this.hide()
+    if (this.stripe) this.placeStripe(this.stripe, composer)
+    if (this.text) this.placeText(this.text, composer)
   }
 
-  private placeText(composer: HTMLElement) {
-    const text = this.text!
+  private placeStripe(stripe: HTMLElement, composer: HTMLElement) {
+    const box = composer.getBoundingClientRect()
+    stripe.hidden = false
+    stripe.style.borderRadius = this.win.getComputedStyle(composer).borderRadius
+    Object.assign(stripe.style, { left: `${box.left}px`, top: `${box.top}px`, width: `${box.width}px`, height: `${box.height}px` })
+  }
+
+  private placeText(text: HTMLElement, composer: HTMLElement) {
     const controls = composer.querySelector<HTMLElement>(CONTROLS)
     if (!controls) return void (text.hidden = true)
     text.hidden = false
