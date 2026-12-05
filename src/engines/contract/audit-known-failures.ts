@@ -53,6 +53,8 @@ export const AUDIT_KNOWN_FAILURES = {
     "3o: 3ox<Esc>",
     "A repeat count: 3Ax<Esc>",
   ],
+  // U (line undo) is dropped with a message. The reference itself is not a useful oracle: headless Neovim undoes back to
+  // the empty buffer it started from. The host's native undo keeps no per-line history to restore.
   cmvim: [
     "? from inside a match: $?foo<CR>x",
     "U: xxU",

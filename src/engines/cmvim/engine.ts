@@ -181,6 +181,7 @@ export class CmVimEngine implements VimEngine {
     const normal = !this.session.vim.visualMode
     if (normal && idle && rawName === "<Esc>") return { consumed: false }
     if (normal && idle && rawName === "<CR>") return this.submit(host)
+    if (normal && idle && rawName === "U") return this.lineUndoUnsupported()
     if (normal && idle && !key.ctrl && (rawName === "j" || rawName === "k") && this.recall.canBrowse(snap.text)) {
       return this.browse(rawName, host, snap.text)
     }
@@ -188,6 +189,12 @@ export class CmVimEngine implements VimEngine {
     const name = quoteAlias(this.session, rawName)
     if (this.isPut(name)) return this.puts.start(name, host, snap)
     this.run(name, host)
+    return { consumed: true }
+  }
+
+  /** Line undo (`U`) would need the history of the line, which the host's native undo does not keep. */
+  private lineUndoUnsupported() {
+    this.deps.onMessage?.("Not supported: U")
     return { consumed: true }
   }
 

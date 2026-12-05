@@ -21,12 +21,15 @@ export interface RigOptions {
   mode?: Mode
   cursor?: number
   engine?: EngineId
+  /** Messages an engine shows in its status line. Only cmvim has any. */
+  onMessage?: (message: string) => void
 }
 
 interface Fakes {
   clipboard: FakeClipboard
   overlay: FakeOverlay
   defaultMode: Mode
+  onMessage?: (message: string) => void
 }
 
 const flush = async () => {
@@ -48,7 +51,8 @@ function createVimee({ clipboard, overlay, defaultMode }: Fakes): VimEngine {
 
 const ENGINES: Record<EngineId, (fakes: Fakes) => VimEngine> = {
   vimee: createVimee,
-  cmvim: ({ clipboard, overlay, defaultMode }) => new CmVimEngine({ clipboard, overlay, defaultMode, schedule: () => () => {} }),
+  cmvim: ({ clipboard, overlay, defaultMode, onMessage }) =>
+    new CmVimEngine({ clipboard, overlay, defaultMode, onMessage, schedule: () => () => {} }),
 }
 
 /** An engine over an in-memory host, typed into like a browser would. */
@@ -56,7 +60,7 @@ export function createRig(text = "", options: RigOptions = {}): Rig {
   const host = new FakeHost(text, options.cursor ?? 0)
   const clipboard = new FakeClipboard()
   const overlay = new FakeOverlay()
-  const engine = ENGINES[options.engine ?? "vimee"]({ clipboard, overlay, defaultMode: options.mode ?? "normal" })
+  const engine = ENGINES[options.engine ?? "vimee"]({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage })
   const passed: string[] = []
   const press = async (sequence: string) => {
     for (const key of parseKeys(sequence)) {
