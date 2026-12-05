@@ -26,10 +26,16 @@ export function modeText({ mode, keys, oneShot }: Pick<StatusView, "mode" | "key
   return keys ? `${label} ${keys}` : label
 }
 
+/** The chip's text: the mode's name without Vim's dashes, then the pending keys. */
+export function chipText({ mode, keys, oneShot }: Pick<StatusView, "mode" | "keys" | "oneShot">): string {
+  const name = oneShot ? "(insert)" : LABELS[mode]
+  return keys ? `${name} ${keys}` : name
+}
+
 function toneOf({ mode, oneShot, commandLine }: StatusView): Tone {
   if (commandLine) return "command"
   if (oneShot) return "normal"
   return mode === "insert" || mode === "normal" ? mode : "visual"
 }
 
-export const modeView = (view: StatusView): ModeView => ({ tone: toneOf(view), text: modeText(view) })
+export const modeView = (view: StatusView): ModeView => ({ tone: toneOf(view), text: chipText(view) })

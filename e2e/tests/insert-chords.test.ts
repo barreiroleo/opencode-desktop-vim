@@ -33,7 +33,7 @@ describe("insert-mode chords", () => {
   test("Ctrl-O runs one normal command and goes back to insert", async () => {
     await setText(page(), "foo bar")
     await press(page(), "Control+o")
-    expect(await modeText(page())).toBe("-- (insert) --")
+    expect(await modeText(page())).toBe("(insert)")
     await type(page(), "0")
     await type(page(), "X")
     expect(await text(page())).toBe("Xfoo bar")

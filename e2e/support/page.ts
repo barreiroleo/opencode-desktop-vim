@@ -33,7 +33,7 @@ const shown = (page: Page, selector: string) =>
     return el && !el.hidden ? (el.textContent ?? "").trimEnd() : null
   }, selector)
 
-/** The mode text at the right end of the composer toolbar, such as `-- NORMAL -- 2d`. */
+/** The mode text at the right end of the composer toolbar, such as `NORMAL 2d`. */
 export const modeText = (page: Page) => shown(page, ".vim-mode")
 /** The command line or message bar above the composer. */
 export const commandLine = (page: Page) => shown(page, ".vim-cmdline")

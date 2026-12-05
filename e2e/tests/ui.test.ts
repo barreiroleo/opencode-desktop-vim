@@ -11,7 +11,7 @@ describe("default indicators", () => {
       return { stripe: rect(document.querySelector(".vim-stripe")), box: rect(document.querySelector('[data-component="composer"]')) }
     })
     expect(stripe).toEqual(box)
-    expect(await modeText(page())).toBe("-- INSERT --")
+    expect(await modeText(page())).toBe("INSERT")
   })
 
   test("the status bar is off and messages show above the composer", async () => {

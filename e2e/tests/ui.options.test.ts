@@ -30,7 +30,7 @@ describe("border off, options without the vim wrapper", () => {
   const page = composer({ composer: { modeBorder: false } })
 
   test("the mode text shows and the stripe does not", async () => {
-    expect(await modeText(page())).toBe("-- INSERT --")
+    expect(await modeText(page())).toBe("INSERT")
     expect(await visible(page(), ".vim-stripe")).toBe(false)
   })
 })

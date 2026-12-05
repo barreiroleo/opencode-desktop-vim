@@ -38,7 +38,7 @@ describe("Esc and Enter with a session", () => {
     await type(page(), "d")
     await press(page(), "Escape")
     await page().waitForTimeout(500)
-    expect([await modeText(page()), await generating(page())]).toEqual(["-- NORMAL --", true])
+    expect([await modeText(page()), await generating(page())]).toEqual(["NORMAL", true])
     await type(page(), "2")
     await press(page(), "Escape")
     await page().waitForTimeout(500)
