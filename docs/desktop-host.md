@@ -20,8 +20,11 @@ Automated tests run against a dev build from source with an isolated server:
 
 ```bash
 cd opencode/packages/desktop
-OPENCODE_DESKTOP_USER_DATA=<tmp>/userdata OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT=9333 bun dev
+OPENCODE_CONFIG_DIR=<tmp>/cfg OPENCODE_DESKTOP_USER_DATA=<tmp>/userdata OPENCODE_DESKTOP_REMOTE_DEBUGGING_PORT=9333 bun dev
 ```
+
+`<tmp>/cfg/opencode.jsonc` holds `{ "plugins": ["/path/to/opencode-desktop-vim"] }`, so the user's own config is left alone.
+The dev build serves its renderer on port 5173, which has to be free together with 9333.
 
 Then connect with `playwright-core` `chromium.connectOverCDP("http://127.0.0.1:9333")`.
 GUI plugins do not load in the web UI. Bundles reach the windows only through Electron IPC.
