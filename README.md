@@ -6,21 +6,17 @@ This is a GUI plugin built on the experimental plugin API, so it only works in t
 
 ## Requirements
 
-- OpenCode Desktop 2.4.3 or newer.
-- Node and npm to build it.
+OpenCode Desktop 2.4.3 or newer.
 
 ## Install
 
 ```bash
-npm install
-npm run build
+opencode plugin add github:barreiroleo/opencode-desktop-vim#release
 ```
 
-Add the project directory to `plugins` in `~/.config/opencode/opencode.json` and restart the OpenCode server.
+The `release` branch holds the built plugin. Following it updates the plugin with each change to `master`.
 
-```jsonc
-{ "plugins": ["/path/to/opencode-desktop-vim"] }
-```
+Desktop loads GUI plugins from the global config, so the entry must be in `~/.config/opencode/opencode.json`.
 
 ## Options
 
@@ -116,7 +112,14 @@ Untested:
 
 ## Development
 
+To run a local checkout, build it and add its directory to `plugins` in `~/.config/opencode/opencode.json`. Building needs Node and npm.
+
+```jsonc
+{ "plugins": ["/path/to/opencode-desktop-vim"] }
+```
+
 ```bash
+npm install
 npm run build       # bundles to dist/gui-experimental.cjs
 npm run watch       # rebuilds on change
 npm run typecheck
@@ -125,6 +128,8 @@ npm run e2e         # tests in the real app
 ```
 
 The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [docs/desktop-host.md](docs/desktop-host.md). Stable Desktop opens no debugging port, so automated tests cannot use it.
+
+The `release` branch is built by CI. OpenCode installs git plugins without running scripts and fails if `package.json` has a `build` or `prepare` script, so the workflow in `.github/workflows/release.yml` tests and builds `master`, then commits the bundle with a reduced `package.json` to `release`. Do not edit that branch by hand.
 
 Source layout:
 
@@ -136,7 +141,7 @@ Source layout:
 
 Design decisions:
 
-- Behaviour in OpenCode follows [opencode-vim](https://github.com/Tarquinen/opencode-vim), whose author maintains OpenCode.
+- Behaviour in OpenCode follows [opencode-vim](https://github.com/Tarquinen/opencode-vim).
 - The engine is `@replit/codemirror-vim-core`. It replaced `@vimee/core` because it matched Neovim in 112 of 122 audit cases, against 75 for vimee.
 - Undo belongs to the composer's native history. A change and its typed text form one undo step.
 

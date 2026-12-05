@@ -1,0 +1,61 @@
+# OpenCode installs git plugins without running scripts and fails if package.json has a build or prepare script,
+# so users install this CI-built `release` branch instead of master.
+name: release
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Neovim for the parity tests
+        run: sudo apt-get update && sudo apt-get install -y neovim
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+      # The bundle's imports (effect, solid-js, @opencode/plugin/gui, electron) come from the app, so no dependencies.
+      - name: Stage the release package
+        run: |
+          mkdir -p "$RUNNER_TEMP/stage/dist"
+          cp dist/gui-experimental.cjs "$RUNNER_TEMP/stage/dist/"
+          cp README.md LICENSE THIRD_PARTY_NOTICES.md "$RUNNER_TEMP/stage/"
+          node -e '
+            const p = require("./package.json")
+            const { name, version, type, exports, license } = p
+            const out = { name, version, type, exports, license }
+            require("fs").writeFileSync(process.argv[1] + "/package.json", JSON.stringify(out, null, 2) + "\n")
+          ' "$RUNNER_TEMP/stage"
+
+      - name: Commit to the release branch
+        run: |
+          short=$(git rev-parse --short HEAD)
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if git ls-remote --exit-code --heads origin release >/dev/null; then
+            git fetch origin release
+            git checkout -f -B release origin/release
+          else
+            git checkout --orphan release
+          fi
+          git rm -rfq --ignore-unmatch . >/dev/null
+          cp -r "$RUNNER_TEMP/stage/." .
+          git add -A -- dist/gui-experimental.cjs README.md LICENSE THIRD_PARTY_NOTICES.md package.json
+          if git diff --cached --quiet; then
+            echo "Nothing changed."
+          else
+            git commit -m "release: $short"
+            git push origin release
+          fi
