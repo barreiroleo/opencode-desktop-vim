@@ -37,6 +37,7 @@ GUI plugins do not load in the web UI. Bundles reach the windows only through El
 - The suggestion popover is open while `[data-component="composer-suggestions"]` exists. The editor has no aria state in 2.4.3.
 - The history popover adds `[data-history-preview]` and moves focus to `input[role="combobox"][aria-label="Prompt history"]`.
 - `ComposerPill` renders only inside a session, not on the new-session screen.
+- The pills sit in `[data-component="session-plugin-pills"]`, in an absolute lane of `session-composer-dock` that ends 10px above `[data-component="composer"]`. 2.4.3 has no slot near the composer, so the command-line bar is a fixed element placed in that row by measuring both.
 
 ## Clipboard
 
