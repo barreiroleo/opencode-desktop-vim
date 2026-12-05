@@ -2,6 +2,8 @@
 
 Vim editing for the prompt of OpenCode Desktop. It has normal, insert and visual modes (character, line and block), operators, text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search. The Vim behaviour comes from [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
 
+https://github.com/user-attachments/assets/a3cb853a-c1fe-4b28-8133-9b8164079d6f
+
 This is a GUI plugin built on the experimental plugin API, so it only works in the Desktop app. See [Status](#status).
 
 ## Requirements
