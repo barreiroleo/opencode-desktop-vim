@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
 import { ComposerDomEditor } from "../hosts/composer-dom"
 import { VimController } from "./controller"
 import type { HostEditor, Key, Mode, Selection, VimEngine } from "./ports"
@@ -55,7 +55,7 @@ const keydown = (target: Element, init: KeyboardEventInit) => {
 
 let engine: FakeEngine
 let controller: VimController
-let overlay: { attach: ReturnType<typeof vi.fn> }
+let overlay: { attach: Mock<(editor: HTMLElement | undefined) => void> }
 let modes: Mode[]
 let editor: HTMLElement
 
