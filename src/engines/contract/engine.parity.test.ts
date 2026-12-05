@@ -61,6 +61,8 @@ describe.each(ENGINES)("%s engine", (engine) => {
     ["one\ntwo\nthree", "jdd"],
     ["one\ntwo\nthree", "dj"],
     ["one\ntwo\nthree", "Gdk"],
+    ["one\ntwo\nthree", "jdjp"],
+    ["one\n  two\nthree", "jjVkd"],
     ["one\ntwo\nthree", "d2j"],
     ["one\ntwo\nthree", "2dd"],
     ["abcdef\nab\nabcdef", "$jj"],

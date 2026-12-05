@@ -1,6 +1,7 @@
 import { HistoryRecall } from "../../core/history-recall"
 import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
 import { BlockPlan } from "./block-plan"
+import { EofDelete } from "./eof-delete"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
 import { InsertTyping } from "./insert-typing"
@@ -38,6 +39,7 @@ export class CmVimEngine implements VimEngine {
   private readonly dialogs: DialogHost
   private readonly yankFlash: CmYankFlash
   private readonly block = new BlockPlan()
+  private readonly eofDelete = new EofDelete()
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
@@ -63,6 +65,7 @@ export class CmVimEngine implements VimEngine {
       },
       this.deps.defaultMode ?? "insert",
     )
+    this.eofDelete.hook(session.Vim)
     this.bridge.hook(session.Vim)
     this.yankFlash.hook(session.Vim)
     return session
@@ -203,6 +206,7 @@ export class CmVimEngine implements VimEngine {
     this.yankFlash.before(this.session)
     this.block.before(this.session, name)
     this.session.key(name)
+    this.eofDelete.settle(this.session)
     this.block.begin(this.session)
     this.commit(host)
   }
