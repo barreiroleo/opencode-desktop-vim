@@ -10,6 +10,7 @@ import { CmYankFlash } from "./yank-flash"
 import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
 import { PutFlow } from "./put-flow"
+import { vimMessage } from "./messages"
 import { quoteAlias } from "./quote-alias"
 import { CmSession, clampNormal } from "./session"
 
@@ -47,7 +48,7 @@ export class CmVimEngine implements VimEngine {
     this.yank = new YankOperator((spans) => this.yankFlash.note(spans))
     this.dialogs = new DialogHost({
       operate: (fn) => this.operate(fn),
-      notify: (message) => deps.onMessage?.(message),
+      notify: (message) => this.say(message),
       submitted: (prefix, value) => prefix === ":" && this.fixes.exLine(this.session, value),
     })
     this.puts = new PutFlow(deps.clipboard, {
@@ -66,7 +67,7 @@ export class CmVimEngine implements VimEngine {
         undo: () => this.session.history(false),
         redo: () => this.session.history(true),
         openDialog: (template, callback, options) => this.dialogs.open(template, callback, options),
-        notify: (message) => this.deps.onMessage?.(message),
+        notify: (message) => this.say(message),
       },
       this.deps.defaultMode ?? "insert",
     )
@@ -74,6 +75,10 @@ export class CmVimEngine implements VimEngine {
     this.bridge.hook(session.Vim)
     this.yank.install(session.Vim)
     return session
+  }
+
+  private say(message: string) {
+    this.deps.onMessage?.(vimMessage(message))
   }
 
   // ---- port: state ----
@@ -188,7 +193,7 @@ export class CmVimEngine implements VimEngine {
 
   /** Line undo (`U`) would need the history of the line, which the host's native undo does not keep. */
   private lineUndoUnsupported() {
-    this.deps.onMessage?.("Not supported: U")
+    this.say("Not supported: U")
     return { consumed: true }
   }
 

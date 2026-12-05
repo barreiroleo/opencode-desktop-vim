@@ -177,7 +177,7 @@ export class FakeOverlay implements Overlay {
   }
 }
 
-const NAMED: Record<string, string> = { Esc: "Escape", CR: "Enter", BS: "Backspace", Down: "ArrowDown", Up: "ArrowUp" }
+const NAMED: Record<string, string> = { Esc: "Escape", CR: "Enter", BS: "Backspace", Down: "ArrowDown", Up: "ArrowUp", Left: "ArrowLeft", Right: "ArrowRight" }
 
 /** Splits `ciwX<Esc>` or `<C-r>` into keys. */
 export function parseKeys(sequence: string): Key[] {

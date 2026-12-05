@@ -1,3 +1,4 @@
+import { LineInput } from "../../core/line-input"
 import type { CommandLineView, Key } from "../../core/ports"
 
 /** The fields of a DOM key event the core reads in its prompt handlers. */
@@ -21,13 +22,24 @@ interface DialogOptions {
   value?: string
 }
 
+const isCancel = (key: Key) => key.key === "Escape" || (key.ctrl && (key.key === "c" || key.key === "["))
+
+/** Up and Down, or Ctrl-P and Ctrl-N, recall the history the core keeps per prompt kind. */
+function historyName(key: Key): "ArrowUp" | "ArrowDown" | undefined {
+  if (key.key === "ArrowUp" || key.key === "ArrowDown") return key.key
+  if (!key.ctrl) return undefined
+  return key.key === "p" ? "ArrowUp" : key.key === "n" ? "ArrowDown" : undefined
+}
+
 /**
  * A `:` or search prompt the core opened with `openDialog`. The engine feeds it keys and a UI can render `view()`.
- * `run` wraps the callbacks in a shim operation so the edits they make reach the host.
+ * The line editing is done here, since the core only sees the text. The core gets the key events it reacts to:
+ * history and cancel (key-down), and every edit (key-up). `run` wraps the callbacks in a shim operation so the edits they
+ * make reach the host.
  */
 export class CommandLine {
-  value: string
   ended = false
+  private readonly input = new LineInput()
   private readonly onKeyDown: Function | undefined
   private readonly onKeyUp: Function | undefined
 
@@ -38,18 +50,22 @@ export class CommandLine {
     private readonly run: (fn: () => void) => void,
     private readonly submitted: (prefix: string, value: string) => void = () => {},
   ) {
-    this.value = options.value ?? ""
+    this.input.set(options.value ?? "")
     this.onKeyDown = options.onKeyDown
     this.onKeyUp = options.onKeyUp
   }
 
-  view(): CommandLineView {
-    return { prefix: this.prefix, value: this.value }
+  get value(): string {
+    return this.input.value
   }
 
-  /** The close function the core receives. With a string it replaces the input (history, Ctrl-U), else it ends the prompt. */
+  view(): CommandLineView {
+    return { prefix: this.prefix, value: this.input.value, cursor: this.input.cursor }
+  }
+
+  /** The close function the core receives. With a string it replaces the input (history), else it ends the prompt. */
   readonly close = (value?: string) => {
-    if (typeof value === "string") this.value = value
+    if (typeof value === "string") this.input.set(value)
     else this.ended = true
   }
 
@@ -59,37 +75,37 @@ export class CommandLine {
 
   private dispatch(key: Key) {
     if (key.key === "Enter") return this.submit()
-    if (key.key === "Backspace" && this.value) return this.erase(key)
-    const cancel = key.key === "Escape" || (key.ctrl && (key.key === "c" || key.key === "["))
-    if (cancel || key.key === "Backspace" || (key.ctrl && key.key === "u")) return this.interrupt(key, cancel)
-    if (key.key === "ArrowUp" || key.key === "ArrowDown") return this.up(key)
-    if ([...key.key].length !== 1 || key.ctrl || key.alt || key.meta) return
-    this.value += key.key
-    this.up(key)
+    if (isCancel(key)) return this.interrupt("Escape", key)
+    const history = historyName(key)
+    if (history) return this.recall(history, { ...key, ctrl: false })
+    const result = this.input.apply(key)
+    if (result === "empty") return this.interrupt("Backspace", key)
+    if (result === "edit") this.keyUp(key.key, key)
   }
 
   private submit() {
     this.ended = true
-    this.callback?.(this.value)
-    this.submitted(this.prefix, this.value)
+    this.callback?.(this.input.value)
+    this.submitted(this.prefix, this.input.value)
   }
 
-  private erase(key: Key) {
-    this.value = this.value.slice(0, -1)
-    this.up(key)
+  /** Esc, Ctrl-C and Backspace on an empty line go to the core, which closes the prompt. */
+  private interrupt(name: string, key: Key) {
+    this.onKeyDown?.(keyEvent(name, key, this.target()), this.input.value, this.close)
+    this.ended = true
   }
 
-  /** Esc, Ctrl-C, Ctrl-U and Backspace on an empty line go to the core, which closes or clears the prompt. */
-  private interrupt(key: Key, cancel: boolean) {
-    this.onKeyDown?.(keyEvent(cancel ? "Escape" : key.key, key, this.target()), this.value, this.close)
-    if (cancel || key.key === "Backspace") this.ended = true
+  /** The core keeps the history. A `:` prompt answers the key-down of Up or Down by replacing the line, a search prompt the key-up. */
+  private recall(name: string, key: Key) {
+    this.onKeyDown?.(keyEvent(name, key, this.target()), this.input.value, this.close)
+    this.keyUp(name, key)
   }
 
-  private up(key: Key) {
-    this.onKeyUp?.(keyEvent(key.key, key, this.target()), this.value, this.close)
+  private keyUp(name: string, key: Key) {
+    this.onKeyUp?.(keyEvent(name, key, this.target()), this.input.value, this.close)
   }
 
   private target() {
-    return { value: this.value, selectionEnd: this.value.length }
+    return { value: this.input.value, selectionEnd: this.input.cursor, selectionStart: this.input.cursor }
   }
 }

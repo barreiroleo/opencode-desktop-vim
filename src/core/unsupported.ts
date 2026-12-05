@@ -113,9 +113,15 @@ export class UnsupportedFilter {
       return { kind: "discard", cancel: false, message: "Command line is not supported" }
     }
     if (key.key === "Escape") this.clear()
-    else if (key.key === "Backspace") this.line = this.line.length > 1 ? this.line.slice(0, -1) : this.line
+    else if (key.key === "Backspace") this.backspace()
     else if ([...key.key].length === 1) this.line += key.key
     return { kind: "discard", cancel: false }
+  }
+
+  /** Backspace on an empty line closes it, like Vim. */
+  private backspace() {
+    if (this.line.length > 1) this.line = this.line.slice(0, -1)
+    else this.clear()
   }
 
   private afterG(key: string, mode: Mode): Verdict {
