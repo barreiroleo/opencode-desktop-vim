@@ -235,3 +235,20 @@ describe("VimController lifecycle", () => {
     controller.start()
   })
 })
+
+describe("VimController spellcheck", () => {
+  it("turns spellcheck off outside insert mode and restores it in insert mode", () => {
+    editor.setAttribute("spellcheck", "true")
+    keydown(editor, { key: "x" })
+    expect(editor.getAttribute("spellcheck")).toBe("false")
+    engine.current = "insert"
+    keydown(editor, { key: "i" })
+    expect(editor.getAttribute("spellcheck")).toBe("true")
+  })
+
+  it("restores it when the plugin is disabled", () => {
+    keydown(editor, { key: "x" })
+    controller.disable()
+    expect(editor.hasAttribute("spellcheck")).toBe(false)
+  })
+})

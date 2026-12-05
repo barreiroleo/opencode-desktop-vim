@@ -1,4 +1,5 @@
 import { ComposerDomEditor, isHostEditing, isSynthetic } from "../hosts/composer-dom"
+import { muteSpellcheck, restoreSpellcheck } from "../hosts/spellcheck"
 import { CompositionGuard } from "./composition-guard"
 import { routeKey } from "./key-policy"
 import type { Key, Mode, VimEngine } from "./ports"
@@ -128,6 +129,7 @@ export class VimController {
 
   private unbind() {
     if (!this.bound) return
+    restoreSpellcheck(this.bound.element)
     this.bound.host.dispose()
     this.bound = undefined
     this.deps.engine.suspend()
@@ -137,8 +139,16 @@ export class VimController {
     this.deps.engine.focus(this.bind(element))
   }
 
+  /** Spellcheck would underline words in a mode that does not type, so it is off outside insert mode. */
+  private syncSpellcheck(mode: Mode) {
+    if (!this.bound) return
+    if (this.enabled && mode !== "insert") muteSpellcheck(this.bound.element)
+    else restoreSpellcheck(this.bound.element)
+  }
+
   private publish() {
     const mode = this.deps.engine.mode()
+    this.syncSpellcheck(mode)
     if (mode === this.published) return
     this.published = mode
     this.deps.onMode?.(mode)

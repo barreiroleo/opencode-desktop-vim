@@ -1,11 +1,11 @@
 import type { Mode, Overlay, Span } from "../core/ports"
 import { Codec } from "../hosts/codec"
 import { planRange, readModel, type Model } from "../hosts/offsets"
+import { blockWidth, characterWidth } from "./caret-width"
 
 export const MODE_ATTRIBUTE = "data-vim-mode"
 export const CARET_CLASS = "vim-caret"
 const HIGHLIGHT_NAMES = { visual: "vim-visual", yank: "vim-yank" } as const
-const FALLBACK_WIDTH_EM = 0.6
 const FALLBACK_LINE_EM = 1.4
 
 type HighlightKind = keyof typeof HIGHLIGHT_NAMES
@@ -114,7 +114,7 @@ export class DomOverlay implements Overlay {
     const rect = this.unitRect(model, offset) ?? this.emptyRect(model.editor, editorRect)
     const style = this.win.getComputedStyle(model.editor)
     const fontSize = parseFloat(style.fontSize) || 14
-    const width = rect.width > 0 ? rect.width : fontSize * FALLBACK_WIDTH_EM
+    const width = blockWidth(rect.width, characterWidth(style, this.doc))
     const height = rect.height > 0 ? rect.height : parseFloat(style.lineHeight) || fontSize * FALLBACK_LINE_EM
     const hidden = editorRect.height > 0 && (rect.top < editorRect.top || rect.top + height > editorRect.bottom + 1)
     return hidden ? undefined : { left: rect.left, top: rect.top, width, height }
