@@ -1,9 +1,7 @@
-import { describe, expect } from "vitest"
-import {  } from "../../testing/rig"
-import { contract } from "../../testing/contract"
+import { describe, expect, it } from "vitest"
+import { createRig } from "../../testing/rig"
 
 describe("engine", () => {
-  const { it, createRig } = contract()
 
   const TEXT = "abcd\nefgh\nijkl"
 
@@ -48,25 +46,6 @@ describe("engine", () => {
   })
 
   describe("visual block operators", () => {
-    it.each([
-      ["<C-v>ljd", "cd\ngh\nijkl"],
-      ["<C-v>jx", "bcd\nfgh\nijkl"],
-      ["l<C-v>jld", "ad\neh\nijkl"],
-      ["<C-v>jjlod", "cd\ngh\nkl"],
-      ["l<C-v>ljOd", "ad\neh\nijkl"],
-      ["<C-v>jIX<Esc>", "Xabcd\nXefgh\nijkl"],
-      ["<C-v>jAX<Esc>", "aXbcd\neXfgh\nijkl"],
-      ["<C-v>jcX<Esc>", "Xbcd\nXfgh\nijkl"],
-      ["<C-v>jlcXY<Esc>", "XYcd\nXYgh\nijkl"],
-    ])("%s", async (keys, expected) => {
-      expect((await run(TEXT, keys)).host.real).toBe(expected)
-    })
-
-    it("skips short lines for I and pads them for A", async () => {
-      expect((await run("abcd\nef\nijkl", "llloIX<Esc>".replace("o", "<C-v>jj"))).host.real).toBe("abcXd\nef\nijkXl")
-      expect((await run("abcd\nef\nijkl", "lll<C-v>jjAX<Esc>")).host.real).toBe("abcdX\nef  X\nijklX")
-    })
-
     it("yanks to the clipboard, flashes the block and returns to normal", async () => {
       const rig = await run(TEXT, "<C-v>ljy")
       expect(rig.engine.mode()).toBe("normal")

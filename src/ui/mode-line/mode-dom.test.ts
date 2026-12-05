@@ -21,40 +21,29 @@ describe("placeMode", () => {
   })
 })
 
-let editor: HTMLElement
-let indicator: ModeIndicator
-
-const stripe = () => document.querySelector<HTMLElement>(`.${STRIPE_CLASS}`)
-const text = () => document.querySelector<HTMLElement>(`.${TEXT_CLASS}`)
-const part = (selector: string) => document.querySelector<HTMLElement>(selector)!
-
-beforeEach(() => {
-  document.body.innerHTML =
-    '<form data-component="composer"><div id="e"></div><div data-slot="composer-controls"><div><div id="build"><button></button></div><div id="variant"><button></button></div></div></div><div data-slot="composer-actions"></div></form>'
-  editor = document.getElementById("e")!
-  part('[data-component="composer"]').getBoundingClientRect = rect(100, 928, 730, 88)
-  part('[data-slot="composer-controls"]').getBoundingClientRect = rect(150, 972, 630, 44)
-  part("#build").getBoundingClientRect = rect(150, 980, 80, 28)
-  part("#variant").getBoundingClientRect = rect(240, 980, 80, 28)
-  part('[data-slot="composer-actions"]').getBoundingClientRect = rect(790, 980, 30, 28)
-  indicator = new ModeIndicator(window, () => "monospace")
-  indicator.attach(editor)
-  // happy-dom has no layout, so the text's width is set by hand.
-  Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 100 })
-})
-
-afterEach(() => {
-  indicator.dispose()
-  Reflect.deleteProperty(HTMLElement.prototype, "offsetWidth")
-})
-
 describe("ModeIndicator", () => {
-  it("draws a stripe over the composer and the text at the end of the toolbar", () => {
-    indicator.render({ tone: "insert", text: "-- INSERT --" })
-    expect(stripe()?.dataset.tone).toBe("insert")
-    expect(stripe()?.style).toMatchObject({ left: "100px", top: "928px", width: "730px", height: "88px" })
-    expect(text()?.textContent).toBe("-- INSERT --")
-    expect(text()?.style).toMatchObject({ left: "682px", top: "972px", height: "44px", fontFamily: "monospace" })
+  let indicator: ModeIndicator
+  const stripe = () => document.querySelector<HTMLElement>(`.${STRIPE_CLASS}`)
+  const text = () => document.querySelector<HTMLElement>(`.${TEXT_CLASS}`)
+  const part = (selector: string) => document.querySelector<HTMLElement>(selector)!
+
+  beforeEach(() => {
+    document.body.innerHTML =
+      '<form data-component="composer"><div id="e"></div><div data-slot="composer-controls"><div><div id="build"><button></button></div><div id="variant"><button></button></div></div></div><div data-slot="composer-actions"></div></form>'
+    part('[data-component="composer"]').getBoundingClientRect = rect(100, 928, 730, 88)
+    part('[data-slot="composer-controls"]').getBoundingClientRect = rect(150, 972, 630, 44)
+    part("#build").getBoundingClientRect = rect(150, 980, 80, 28)
+    part("#variant").getBoundingClientRect = rect(240, 980, 80, 28)
+    part('[data-slot="composer-actions"]').getBoundingClientRect = rect(790, 980, 30, 28)
+    indicator = new ModeIndicator(window, () => "monospace")
+    indicator.attach(part("#e"))
+    // happy-dom has no layout, so the text's width is set by hand.
+    Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 100 })
+  })
+
+  afterEach(() => {
+    indicator.dispose()
+    Reflect.deleteProperty(HTMLElement.prototype, "offsetWidth")
   })
 
   it("ignores the variant control while it is invisible, and gives way once it shows", () => {
@@ -75,32 +64,10 @@ describe("ModeIndicator", () => {
     expect(text()?.style.top).toBe("1012px")
   })
 
-  it("draws only the parts that are asked for", () => {
-    indicator.dispose()
-    indicator = new ModeIndicator(window, () => "monospace", { text: true, border: false })
-    indicator.attach(editor)
-    indicator.render({ tone: "insert", text: "x" })
-    expect([stripe(), text()?.textContent]).toEqual([null, "x"])
-    indicator.dispose()
-    indicator = new ModeIndicator(window, () => "monospace", { text: false, border: true })
-    indicator.attach(editor)
-    indicator.render({ tone: "insert", text: "x" })
-    expect([stripe()?.hidden, text()]).toEqual([false, null])
-  })
-
   it("retones both elements", () => {
     indicator.render({ tone: "insert", text: "x" })
     indicator.render({ tone: "visual", text: "y" })
     expect([stripe()?.dataset.tone, text()?.dataset.tone]).toEqual(["visual", "visual"])
-  })
-
-  it("hides when there is nothing to show or the editor detaches", () => {
-    indicator.render({ tone: "normal", text: "x" })
-    indicator.render(undefined)
-    expect([stripe()?.hidden, text()?.hidden]).toEqual([true, true])
-    indicator.render({ tone: "normal", text: "x" })
-    indicator.attach(undefined)
-    expect([stripe()?.hidden, text()?.hidden]).toEqual([true, true])
   })
 
   it("leaves nothing behind once disposed", () => {

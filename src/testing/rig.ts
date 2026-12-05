@@ -24,15 +24,9 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve()
 }
 
-/** An engine over an in-memory host, typed into like a browser would. */
-export function createRig(text = "", options: RigOptions = {}): Rig {
-  const host = new FakeHost(text, options.cursor ?? 0)
-  const clipboard = new FakeClipboard()
-  const overlay = new FakeOverlay()
-  const engine = new CmVimEngine({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage, schedule: () => () => {} })
-  engine.focus(host)
-  const passed: string[] = []
-  const press = async (sequence: string) => {
+/** Types keys into `engine` like a browser: unconsumed keys in insert mode go into the host, in normal mode into `passed`. */
+export function createPress(engine: VimEngine, host: FakeHost, passed: string[]): Rig["press"] {
+  return async (sequence) => {
     for (const key of parseKeys(sequence)) {
       const insert = engine.mode() === "insert"
       const { consumed } = engine.handleKey(key, host)
@@ -41,5 +35,16 @@ export function createRig(text = "", options: RigOptions = {}): Rig {
       await flush()
     }
   }
+}
+
+/** An engine over an in-memory host, typed into like a browser would. */
+export function createRig(text = "", options: RigOptions = {}): Rig {
+  const host = new FakeHost(text, options.cursor ?? 0)
+  const clipboard = new FakeClipboard()
+  const overlay = new FakeOverlay()
+  const engine = new CmVimEngine({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage, schedule: () => () => {} })
+  engine.focus(host)
+  const passed: string[] = []
+  const press = createPress(engine, host, passed)
   return { engine, host, clipboard, overlay, passed, press }
 }

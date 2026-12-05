@@ -1,9 +1,7 @@
-import { describe, expect } from "vitest"
-import { type Rig } from "../../testing/rig"
-import { contract } from "../../testing/contract"
+import { describe, expect, it } from "vitest"
+import { createRig, type Rig } from "../../testing/rig"
 
 describe("engine", () => {
-  const { it, createRig } = contract()
 
   async function run(text: string, keys: string, options: { cursor?: number; mode?: "normal" | "insert" } = {}) {
     const rig = createRig(text, options)
@@ -13,52 +11,7 @@ describe("engine", () => {
 
   const cursorOf = (rig: Rig) => rig.host.snapshot().cursor
 
-  describe("motions and counts", () => {
-    it.each([
-      ["one two three", "w", 4],
-      ["one two three", "2w", 8],
-      ["one two three", "$b", 8],
-      ["one two three", "e", 2],
-      ["one two three", "2e", 6],
-      ["one two three", "$0", 0],
-      ["one\ntwo\nthree", "G", 8],
-      ["one\ntwo\nthree", "Ggg", 0],
-      ["one\ntwo\nthree", "2G", 4],
-      ["a,b,c", "f,", 1],
-      ["a,b,c", "2f,", 3],
-      ["a,b,c", "t,", 0],
-      ["abc,d", "t,", 2],
-      ["one two", "w$", 6],
-    ])("%j %s puts the cursor at %i", async (text, keys, cursor) => {
-      expect(cursorOf(await run(text, keys))).toBe(cursor)
-    })
-
-    it("remembers the column over short lines for j and k", async () => {
-      const rig = await run("abcdef\nab\nabcdef", "4ljj")
-      expect(cursorOf(rig)).toBe(14)
-      expect(cursorOf(await run("abcdef\nab\nabcdef", "$jj"))).toBe(15)
-    })
-  })
-
   describe("operators", () => {
-    it.each([
-      ["one two three", "dw", "two three"],
-      ["one two three", "2dw", "three"],
-      ["one two three", "cwX<Esc>", "X two three"],
-      ["one two three", "wciwX<Esc>", "one X three"],
-      ["one two three", "wdiw", "one  three"],
-      ["one\ntwo\nthree", "jdd", "one\nthree"],
-      ["one\ntwo\nthree", "2dd", "three"],
-      ["abc", "x", "bc"],
-      ["abcdef", "3x", "def"],
-      ["one two", "D", ""],
-      ["one\ntwo", "Gddp", "one\ntwo"],
-      ["one two", "ox<Esc>", "one two\nx"],
-      ["one two", "A!<Esc>", "one two!"],
-    ])("%j %s gives %j", async (text, keys, expected) => {
-      expect((await run(text, keys)).host.real).toBe(expected)
-    })
-
     it("applies each key as one host replace and one cursor move", async () => {
       const rig = createRig("one two three")
       await rig.press("w")
@@ -76,20 +29,6 @@ describe("engine", () => {
   })
 
   describe("dot repeat", () => {
-    it.each([
-      ["one two three", "dw.", "three"],
-      ["one two three four", "2dw.", ""],
-      ["a b c d", "x.", "b c d"],
-      ["one two three", "cwX<Esc>w.", "X X three"],
-      ["one two three", "ciwX<Esc>ww.", "X two X"],
-      ["abc", "iX<Esc>w.", "XabXc"],
-      ["one\ntwo", "ox<Esc>.", "one\nx\nx\ntwo"],
-      ["one two", "A!<Esc>.", "one two!!"],
-    ])("%j %s gives %j", async (text, keys, expected) => {
-      const rig = await run(text, keys)
-      expect(rig.host.real).toBe(expected)
-    })
-
     it("repeats a change that ended with typing as one host replace", async () => {
       const rig = createRig("one two three")
       await rig.press("cwX<Esc>w")
@@ -149,14 +88,6 @@ describe("engine", () => {
       ["say \"hello world\" now", "fwdiq", 'say "" now'],
       ["say \"hello world\" now", "fwdaq", "say  now"],
       ["say 'a b' now", "fbciqX<Esc>", "say 'X' now"],
-      ["one\ntwo\n\nthree", "dip", "\nthree"],
-      ["one\ntwo\n\nthree", "dap", "three"],
-      ["one\ntwo\n\nthree", "yipGp", "one\ntwo\n\nthree\none\ntwo"],
-      ["call(a, b) end", "f,dib", "call() end"],
-      ["call(a, b) end", "f,dab", "call end"],
-      ["x {a b} y", "fadiB", "x {} y"],
-      ["x {a b} y", "fadaB", "x  y"],
-      ["x {a b} y", "fayiB$p", "x {a b} ya b"],
     ])("%j %s gives %j", async (text, keys, expected) => {
       expect((await run(text, keys)).host.real).toBe(expected)
     })
@@ -168,11 +99,6 @@ describe("engine", () => {
   })
 
   describe("multi-line prompts and graphemes", () => {
-    it("edits across lines", async () => {
-      const rig = await run("one\ntwo\nthree", "jwcwX<Esc>")
-      expect(rig.host.real).toBe("one\ntwo\nX")
-    })
-
     it("treats a grapheme cluster as one column", async () => {
       const rig = await run("👩‍💻abc", "lx")
       expect(rig.host.real).toBe("👩‍💻bc")

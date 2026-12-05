@@ -76,96 +76,65 @@ describe("unknown elements", () => {
     editor.append("a", wrapper, "b")
   })
 
-  it("places a caret inside the element before or after all its content", () => {
-    const model = readModel(editor, codec)
-    expect(offsetOfPoint(model, wrapper.firstChild!, 0)).toBe(1)
-    expect(offsetOfPoint(model, wrapper.firstChild!, 1)).toBe(5)
+  it.each([
+    ["before all its content", 0, 1],
+    ["after all its content", 1, 5],
+  ])("places a caret inside the element %s", (_name, offset, expected) => {
+    expect(offsetOfPoint(readModel(editor, codec), wrapper.firstChild!, offset)).toBe(expected)
   })
 
   it("plans ranges inside the element using the nested parent", () => {
-    const model = readModel(editor, codec)
-    const { start, end } = planRange(model, 3, 5)
+    const { start, end } = planRange(readModel(editor, codec), 3, 5)
     expect(start).toEqual({ node: wrapper, offset: 1 })
     expect(end).toEqual({ node: wrapper, offset: 3 })
   })
 })
 
-describe("offsetOfPoint", () => {
+// The fixture is "ab😀" + <br> + "c" + pill + ZWSP "d". Nodes are looked up lazily, after fill() ran.
+type Lookup = () => Node
+
+describe("with text, br, pill and zero-width space", () => {
   beforeEach(fill)
 
-  it("counts inside text nodes by grapheme, not code unit", () => {
-    const model = readModel(editor, codec)
-    expect(offsetOfPoint(model, editor.firstChild!, 4)).toBe(3)
+  const text: Lookup = () => editor.firstChild!
+  const after: Lookup = () => editor.childNodes[2]!
+  const pillText: Lookup = () => editor.childNodes[3]!.firstChild!
+  const last: Lookup = () => editor.lastChild!
+  const root: Lookup = () => editor
+  const body: Lookup = () => document.body
+
+  it.each<[string, Lookup, number, number | undefined]>([
+    ["counts text by grapheme, not code unit", text, 4, 3],
+    ["skips the zero-width space (before d)", last, 1, 6],
+    ["skips the zero-width space (after d)", last, 2, 7],
+    ["puts a caret before a pill", pillText, 0, 5],
+    ["puts a caret after a pill", pillText, 1, 6],
+    ["maps an editor child index", root, 4, 6],
+    ["clamps an editor child index", root, 99, 7],
+    ["rejects nodes outside the editor", body, 0, undefined],
+  ])("offsetOfPoint %s", (_name, node, offset, expected) => {
+    expect(offsetOfPoint(readModel(editor, codec), node(), offset)).toBe(expected)
   })
 
-  it("skips the zero-width space", () => {
-    const model = readModel(editor, codec)
-    const last = editor.lastChild!
-    expect(offsetOfPoint(model, last, 1)).toBe(6)
-    expect(offsetOfPoint(model, last, 2)).toBe(7)
+  it.each<[string, number, number, [Lookup, number], [Lookup, number]]>([
+    ["covers a whole grapheme and never splits it", 2, 3, [text, 2], [text, 4]],
+    ["covers a pill as a whole element", 5, 6, [root, 3], [root, 4]],
+    ["spans br, text and pill together", 3, 6, [root, 1], [root, 4]],
+    ["clamps out-of-range offsets", 5, 99, [root, 3], [last, 2]],
+  ])("planRange %s", (_name, from, to, [startNode, startOffset], [endNode, endOffset]) => {
+    const { start, end } = planRange(readModel(editor, codec), from, to)
+    expect(start).toEqual({ node: startNode(), offset: startOffset })
+    expect(end).toEqual({ node: endNode(), offset: endOffset })
   })
 
-  it("puts a caret inside a pill before or after it", () => {
-    const model = readModel(editor, codec)
-    const el = editor.childNodes[3]!
-    expect(offsetOfPoint(model, el.firstChild!, 0)).toBe(5)
-    expect(offsetOfPoint(model, el.firstChild!, 1)).toBe(6)
+  it.each<[string, number, Lookup, number]>([
+    ["enters the text after a br, like setCursorPosition", 4, after, 0],
+    ["sits after a pill in the editor, not inside the next text", 6, root, 4],
+  ])("caretPoint %s", (_name, offset, node, expected) => {
+    expect(caretPoint(readModel(editor, codec), offset)).toEqual({ node: node(), offset: expected })
   })
 
-  it("maps editor child indices and rejects outside nodes", () => {
-    const model = readModel(editor, codec)
-    expect(offsetOfPoint(model, editor, 4)).toBe(6)
-    expect(offsetOfPoint(model, editor, 99)).toBe(7)
-    expect(offsetOfPoint(model, document.body, 0)).toBeUndefined()
-  })
-})
-
-describe("planRange", () => {
-  beforeEach(fill)
-
-  it("covers a whole grapheme and never splits it", () => {
-    const model = readModel(editor, codec)
-    const { start, end } = planRange(model, 2, 3)
-    expect(start).toEqual({ node: editor.firstChild, offset: 2 })
-    expect(end).toEqual({ node: editor.firstChild, offset: 4 })
-  })
-
-  it("covers a pill as a whole element", () => {
-    const model = readModel(editor, codec)
-    const { start, end } = planRange(model, 5, 6)
-    expect(start).toEqual({ node: editor, offset: 3 })
-    expect(end).toEqual({ node: editor, offset: 4 })
-  })
-
-  it("spans br, text and pill together", () => {
-    const model = readModel(editor, codec)
-    const { start, end } = planRange(model, 3, 6)
-    expect(start).toEqual({ node: editor, offset: 1 })
-    expect(end).toEqual({ node: editor, offset: 4 })
-  })
-
-  it("clamps out-of-range offsets", () => {
-    const model = readModel(editor, codec)
-    const { start, end } = planRange(model, 5, 99)
-    expect(start).toEqual({ node: editor, offset: 3 })
-    expect(end).toEqual({ node: editor.lastChild, offset: 2 })
-  })
-})
-
-describe("caretPoint", () => {
-  beforeEach(fill)
-
-  it("enters the text after a br, like setCursorPosition", () => {
-    const model = readModel(editor, codec)
-    expect(caretPoint(model, 4)).toEqual({ node: editor.childNodes[2], offset: 0 })
-  })
-
-  it("sits after a pill in the editor, not inside the next text", () => {
-    const model = readModel(editor, codec)
-    expect(caretPoint(model, 6)).toEqual({ node: editor, offset: 4 })
-  })
-
-  it("falls back to the editor start when empty", () => {
+  it("caretPoint falls back to the editor start when empty", () => {
     editor.replaceChildren()
     expect(caretPoint(readModel(editor, codec), 0)).toEqual({ node: editor, offset: 0 })
   })

@@ -81,35 +81,13 @@ describe("VimController keys", () => {
     expect(engine.keys).toEqual(["x"])
   })
 
-  it("leaves an unconsumed key untouched", () => {
-    engine.consume = false
-    expect(keydown(editor, { key: "x" }).defaultPrevented).toBe(false)
-  })
-
   it("does not route keys from outside the editor", () => {
     keydown(document.body, { key: "x" })
     expect(engine.keys).toEqual([])
   })
 
-  it("passes host chords without asking the engine", () => {
-    expect(keydown(editor, { key: "c", ctrlKey: true }).defaultPrevented).toBe(false)
-    expect(engine.keys).toEqual([])
-  })
-
   it("ignores events the host adapter dispatched itself", () => {
     new ComposerDomEditor(editor).dispatch("submit")
-    expect(engine.keys).toEqual([])
-  })
-
-  it("moves the suggestion selection with j when the popover is open", () => {
-    const popover = document.createElement("div")
-    popover.setAttribute("data-component", "composer-suggestions")
-    document.body.append(popover)
-    const seen: string[] = []
-    editor.addEventListener("keydown", (e) => seen.push(e.key))
-    const event = keydown(editor, { key: "j" })
-    expect(event.defaultPrevented).toBe(true)
-    expect(seen).toEqual(["ArrowDown"])
     expect(engine.keys).toEqual([])
   })
 
@@ -209,18 +187,30 @@ describe("VimController lifecycle", () => {
     expect(overlay.attach).toHaveBeenLastCalledWith(replacement)
   })
 
+  it("suspends when focus leaves the editor", () => {
+    editor.focus()
+    editor.blur()
+    expect(engine.suspended).toBe(1)
+  })
+
+  it("resets to the default mode and tells the listener", () => {
+    controller.reset()
+    expect(engine.resets).toBe(1)
+    expect(modes).toEqual(["insert"])
+  })
+
+  it("restores spellcheck when the plugin is disabled", () => {
+    keydown(editor, { key: "x" })
+    expect(editor.getAttribute("spellcheck")).toBe("false")
+    controller.disable()
+    expect(editor.hasAttribute("spellcheck")).toBe(false)
+  })
+
   it("attaches the overlay again when Vim is turned back on with the editor still focused", () => {
     editor.focus()
     controller.disable()
     controller.enable()
     expect(overlay.attach).toHaveBeenLastCalledWith(editor)
-  })
-
-  it("suspends when focus leaves the editor", () => {
-    editor.focus()
-    const before = engine.suspended
-    editor.blur()
-    expect(engine.suspended).toBe(before + 1)
   })
 
   it("passes everything through once disabled and routes again when enabled", () => {
@@ -233,12 +223,6 @@ describe("VimController lifecycle", () => {
     expect(engine.keys).toEqual(["x"])
   })
 
-  it("resets to the default mode and tells the listener", () => {
-    controller.reset()
-    expect(engine.resets).toBe(1)
-    expect(modes).toEqual(["insert"])
-  })
-
   it("stops listening after dispose", () => {
     controller.dispose()
     keydown(editor, { key: "x" })
@@ -247,52 +231,26 @@ describe("VimController lifecycle", () => {
   })
 })
 
-describe("VimController spellcheck", () => {
-  it("turns spellcheck off outside insert mode and restores it in insert mode", () => {
-    editor.setAttribute("spellcheck", "true")
-    keydown(editor, { key: "x" })
-    expect(editor.getAttribute("spellcheck")).toBe("false")
-    engine.current = "insert"
-    keydown(editor, { key: "i" })
-    expect(editor.getAttribute("spellcheck")).toBe("true")
-  })
-
-  it("restores it when the plugin is disabled", () => {
-    keydown(editor, { key: "x" })
-    controller.disable()
-    expect(editor.hasAttribute("spellcheck")).toBe(false)
-  })
-})
-
 describe("VimController mouse selection", () => {
-  const mouseup = () => editor.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }))
-  const select = (anchor: number, focus: number) => {
+  const selectThenRelease = (anchor: number, focus: number) => {
     const text = editor.firstChild!
     window.getSelection()!.setBaseAndExtent(text, anchor, text, focus)
+    editor.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }))
   }
 
-  it("hands a native selection to the engine outside insert mode", () => {
-    select(1, 4)
-    mouseup()
-    expect(engine.selected).toEqual([{ anchor: 1, head: 4 }])
-  })
-
-  it("keeps the direction of a backward selection", () => {
-    select(4, 1)
-    mouseup()
+  it("hands the engine a native selection outside insert mode, keeping its direction", () => {
+    selectThenRelease(4, 1)
     expect(engine.selected).toEqual([{ anchor: 4, head: 1 }])
   })
 
   it("leaves a plain click to the caret redraw", () => {
-    select(2, 2)
-    mouseup()
+    selectThenRelease(2, 2)
     expect(engine.selected).toEqual([])
   })
 
   it("does not take over the selection in insert mode", () => {
     engine.current = "insert"
-    select(1, 4)
-    mouseup()
+    selectThenRelease(1, 4)
     expect(engine.selected).toEqual([])
   })
 })

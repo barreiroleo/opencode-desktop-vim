@@ -1,8 +1,7 @@
-import { describe, expect } from "vitest"
-import { contract } from "../../testing/contract"
+import { describe, expect, it } from "vitest"
+import { createRig } from "../../testing/rig"
 
 describe("engine", () => {
-  const { it, createRig } = contract()
 
   describe("focus", () => {
     it("records a first insert that began before any key, so . repeats it", async () => {

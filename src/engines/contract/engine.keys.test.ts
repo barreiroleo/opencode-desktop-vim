@@ -1,10 +1,8 @@
-import { describe, expect } from "vitest"
+import { describe, expect, it } from "vitest"
 import { parseKeys } from "../../testing/fakes"
-import type { Rig } from "../../testing/rig"
-import { contract } from "../../testing/contract"
+import { createRig, type Rig } from "../../testing/rig"
 
 describe("engine", () => {
-  const { it, createRig } = contract()
 
   async function run(text: string, keys: string, options: { cursor?: number; mode?: "normal" | "insert" } = {}) {
     const rig = createRig(text, options)
