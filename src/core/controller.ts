@@ -169,11 +169,14 @@ export class VimController {
     this.publish()
   }
 
-  /** A click moves the caret behind the engine's back, so the block caret must follow it. */
+  /** A click moves the caret behind the engine's back, so the block caret must follow it. A drag or double click selects. */
   private readonly onMouseUp = (event: MouseEvent) => {
     const element = this.editorOf(event.target)
     if (!element || !this.enabled || this.deps.engine.mode() === "insert") return
-    this.focusEditor(element)
+    const host = this.bind(element)
+    const selection = host.selection()
+    if (selection && this.deps.engine.select) this.deps.engine.select(selection, host)
+    else this.focusEditor(element)
     this.publish()
   }
 

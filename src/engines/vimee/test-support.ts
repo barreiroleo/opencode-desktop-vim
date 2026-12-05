@@ -1,4 +1,4 @@
-import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Snapshot, Span } from "../../core/ports"
+import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Selection, Snapshot, Span } from "../../core/ports"
 import { Codec } from "../../hosts/codec"
 import { VimeeEngine } from "./engine"
 
@@ -84,6 +84,13 @@ export class FakeHost implements HostEditor {
 
   status() {
     return { composing: false, popoverOpen: false }
+  }
+
+  /** The native selection `selection` reports. */
+  selected: Selection | undefined
+
+  selection() {
+    return this.selected
   }
 
   /** What `visibleLines` reports. */

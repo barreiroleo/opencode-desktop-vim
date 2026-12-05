@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { ComposerDomEditor } from "../hosts/composer-dom"
 import { VimController } from "./controller"
-import type { HostEditor, Key, Mode, VimEngine } from "./ports"
+import type { HostEditor, Key, Mode, Selection, VimEngine } from "./ports"
 
 class FakeEngine implements VimEngine {
   current: Mode = "normal"
@@ -10,6 +10,10 @@ class FakeEngine implements VimEngine {
   hosts: HostEditor[] = []
   suspended = 0
   resets = 0
+  selected: Selection[] = []
+  select(selection: Selection) {
+    this.selected.push(selection)
+  }
   handleKey(key: Key, host: HostEditor) {
     this.keys.push(key.key)
     this.hosts.push(host)
@@ -250,5 +254,38 @@ describe("VimController spellcheck", () => {
     keydown(editor, { key: "x" })
     controller.disable()
     expect(editor.hasAttribute("spellcheck")).toBe(false)
+  })
+})
+
+describe("VimController mouse selection", () => {
+  const mouseup = () => editor.dispatchEvent(new MouseEvent("mouseup", { bubbles: true }))
+  const select = (anchor: number, focus: number) => {
+    const text = editor.firstChild!
+    window.getSelection()!.setBaseAndExtent(text, anchor, text, focus)
+  }
+
+  it("hands a native selection to the engine outside insert mode", () => {
+    select(1, 4)
+    mouseup()
+    expect(engine.selected).toEqual([{ anchor: 1, head: 4 }])
+  })
+
+  it("keeps the direction of a backward selection", () => {
+    select(4, 1)
+    mouseup()
+    expect(engine.selected).toEqual([{ anchor: 4, head: 1 }])
+  })
+
+  it("leaves a plain click to the caret redraw", () => {
+    select(2, 2)
+    mouseup()
+    expect(engine.selected).toEqual([])
+  })
+
+  it("does not take over the selection in insert mode", () => {
+    engine.current = "insert"
+    select(1, 4)
+    mouseup()
+    expect(engine.selected).toEqual([])
   })
 })

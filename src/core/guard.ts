@@ -1,7 +1,7 @@
 import { InsertChords } from "./insert-chords"
 import { OneShot } from "./one-shot"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
-import type { Clipboard, HostEditor, Key, Mode, VimEngine } from "./ports"
+import type { Clipboard, HostEditor, Key, Mode, Selection, VimEngine } from "./ports"
 import { Showcmd } from "./showcmd"
 import type { Feedback } from "./status"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
@@ -30,6 +30,14 @@ export const OLDEST_CHANGE = "Already at oldest change"
 export const NEWEST_CHANGE = "Already at newest change"
 
 const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined }
+/** A native selection excludes its end unit, while Vim's visual selection includes the unit under the caret. */
+function visualEnds(text: string, { anchor, head }: Selection): Selection {
+  const from = Math.min(anchor, head)
+  let last = Math.max(anchor, head) - 1
+  if (last > from && text[last] === "\n") last--
+  return head > anchor ? { anchor: from, head: last } : { anchor: last, head: from }
+}
+
 const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
 
 /**
@@ -64,6 +72,19 @@ export class GuardedEngine implements VimEngine {
 
   register(name: string): string | undefined {
     return this.inner.register?.(name)
+  }
+
+  /** A mouse selection becomes a visual selection, with the caret on the end the user dragged to. */
+  select(selection: Selection, host: HostEditor): void {
+    this.clear()
+    const { text } = host.snapshot()
+    const { anchor, head } = visualEnds(text, selection)
+    if (this.inner.mode() !== "normal" || this.inner.pending()) this.inner.handleKey(ESCAPE, host)
+    host.setCursor(anchor)
+    this.inner.focus(host)
+    this.inner.handleKey(plain("v"), host)
+    host.setCursor(head)
+    this.inner.focus(host)
   }
 
   /** The text of a command line being swallowed, for display. */

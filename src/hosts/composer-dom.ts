@@ -1,4 +1,4 @@
-import type { HostCommand, HostEditor, Snapshot } from "../core/ports"
+import type { HostCommand, HostEditor, Selection, Snapshot } from "../core/ports"
 import { Codec } from "./codec"
 import { caretPoint, offsetOfPoint, planRange, readModel, type Model, type Point } from "./offsets"
 
@@ -60,6 +60,17 @@ export class ComposerDomEditor implements HostEditor {
     const focus = selection?.focusNode
     const cursor = focus ? offsetOfPoint(model, focus, selection.focusOffset) : undefined
     return { text: model.text, cursor: cursor ?? model.units.length }
+  }
+
+  selection(): Selection | undefined {
+    const selection = this.win.getSelection()
+    const { anchorNode, focusNode } = selection ?? {}
+    if (!selection || selection.isCollapsed || !anchorNode || !focusNode) return undefined
+    if (!this.editor.contains(anchorNode) || !this.editor.contains(focusNode)) return undefined
+    const model = this.model()
+    const anchor = offsetOfPoint(model, anchorNode, selection.anchorOffset)
+    const head = offsetOfPoint(model, focusNode, selection.focusOffset)
+    return anchor === undefined || head === undefined || anchor === head ? undefined : { anchor, head }
   }
 
   replace(from: number, to: number, text: string): void {

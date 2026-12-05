@@ -19,8 +19,16 @@ export interface Snapshot {
   cursor: number
 }
 
+/** A native text selection as offsets in encoded units. `head` is the end the user dragged to, so it may precede `anchor`. */
+export interface Selection {
+  anchor: number
+  head: number
+}
+
 export interface HostEditor {
   snapshot(): Snapshot
+  /** The non-collapsed native selection inside the editor, if there is one. */
+  selection(): Selection | undefined
   /** Offsets in encoded units. Must be one native undo step. */
   replace(from: number, to: number, text: string): void
   setCursor(offset: number): void
@@ -59,6 +67,8 @@ export interface VimEngine {
   focus(host: HostEditor): void
   /** What a named register (`a`-`z`) holds, as snapshot text. Engines without registers leave it out. */
   register?(name: string): string | undefined
+  /** Takes the user's native selection (a drag, a double click) as a visual selection. Engines without it leave it out. */
+  select?(selection: Selection, host: HostEditor): void
   /** The editor lost focus. */
   suspend(): void
   /** Forgets all state and returns to the default mode. */
