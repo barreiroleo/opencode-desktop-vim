@@ -57,6 +57,5 @@ export const AUDIT_KNOWN_FAILURES = {
     "? from inside a match: $?foo<CR>x",
     "U: xxU",
     "V A: VjjAX<Esc>",
-    "v$ d: v$d",
   ],
 } as const

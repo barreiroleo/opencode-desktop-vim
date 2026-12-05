@@ -66,7 +66,17 @@ export class CmSession {
 
   /** Feeds one key to the core as one shim operation. */
   key(name: string) {
-    this.operate(() => this.Vim.multiSelectHandleKey(this.api, name, "user"))
+    this.operate(() => {
+      this.Vim.multiSelectHandleKey(this.api, name, "user")
+      this.keepOnCharacter()
+    })
+  }
+
+  /** Leaving visual mode after `v$` puts the core's caret on the line break, where the host caret cannot be. */
+  private keepOnCharacter() {
+    if (this.vim.insertMode || this.vim.visualMode) return
+    const { line, ch } = this.cm.getCursor()
+    if (ch > 0 && ch === this.cm.getLine(line).length) this.cm.setCursor(line, ch - 1)
   }
 
   /** Runs `fn` as one shim operation. The core resets its own state when a command throws, and the shim reloads from the host. */

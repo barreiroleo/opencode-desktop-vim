@@ -49,11 +49,22 @@ export class ShimBuffer extends ShimEvents {
 
   releaseLineHandles() {}
 
-  /** Positions past the last line go to its end, as the core relies on that to find the end of the buffer. */
+  /**
+   * Positions past the last line go to its end, as the core relies on that to find the end of the buffer.
+   * A charwise visual selection that reaches the end of a line (`v$`) ends one column past it, which stands for
+   * the line break: Neovim selects it, so `v$d` joins the next line.
+   */
   clipPos(p: Pos) {
     if (p.line > this.lines.length - 1) return new Pos(this.lines.length - 1, this.lines.at(-1)!.length)
     if (p.line < 0) return new Pos(0, 0)
-    return new Pos(p.line, Math.max(0, Math.min(p.ch, this.lines[p.line]!.length)))
+    const length = this.lines[p.line]!.length
+    if (p.ch === length + 1 && p.line < this.lines.length - 1 && this.selectsLineBreak()) return new Pos(p.line, p.ch)
+    return new Pos(p.line, Math.max(0, Math.min(p.ch, length)))
+  }
+
+  private selectsLineBreak(): boolean {
+    const vim = this.state.vim
+    return !!vim?.visualMode && !vim.visualLine && !vim.visualBlock
   }
 
   indexFromPos(p: Pos) {
