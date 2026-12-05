@@ -1,6 +1,6 @@
 {
   "name": "opencode-desktop-vim",
-  "version": "0.0.1",
+  "version": "0.1.0",
   "type": "module",
   "exports": {
     "./gui-experimental": "./dist/gui-experimental.cjs"
