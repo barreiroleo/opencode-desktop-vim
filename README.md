@@ -26,12 +26,15 @@ Add the project directory to `plugins` in `~/.config/opencode/opencode.json` (or
 
 ## Options
 
-Options go in the plugin entry, as for server and TUI plugins. They may sit under a `vim` key or directly in the object.
+Use the object form of a plugin entry to pass options. They may sit under a `vim` key or directly in `options`.
 
 ```jsonc
 {
   "plugins": [
-    ["/path/to/opencode-desktop-vim", { "vim": { "defaultMode": "normal", "modeIndicator": "none" } }]
+    {
+      "package": "/path/to/opencode-desktop-vim",
+      "options": { "vim": { "defaultMode": "normal", "modeIndicator": "none" } }
+    }
   ]
 }
 ```
