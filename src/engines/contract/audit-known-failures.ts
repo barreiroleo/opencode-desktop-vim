@@ -4,6 +4,7 @@
  */
 export const AUDIT_KNOWN_FAILURES = {
   vimee: [
+    "? from inside a match: $?foo<CR>x",
     "r + count: 3rx",
     "R replace: Rxy<Esc>",
     "gJ: gJ",
@@ -53,6 +54,7 @@ export const AUDIT_KNOWN_FAILURES = {
     "A repeat count: 3Ax<Esc>",
   ],
   cmvim: [
+    "? from inside a match: $?foo<CR>x",
     "ca\": fqca\"Z<Esc>",
     "yiwP: wyiwP",
     "U: xxU",

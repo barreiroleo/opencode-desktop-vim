@@ -1,9 +1,10 @@
 import type { Mode, VimEngine } from "../core/ports"
 import { CmVimEngine } from "../engines/cmvim/engine"
+import type { EngineId } from "../engines/create"
 import { VimeeEngine } from "../engines/vimee/engine"
 import { FakeClipboard, FakeHost, FakeOverlay, nativeKey, parseKeys } from "./fakes"
 
-export type EngineId = "vimee" | "cmvim"
+export type { EngineId }
 
 export interface Rig {
   engine: VimEngine

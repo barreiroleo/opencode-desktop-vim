@@ -1,5 +1,5 @@
 import { nativeKey, parseKeys } from "../testing/fakes"
-import { createRig, type Rig } from "../testing/rig"
+import { createRig, type EngineId, type Rig } from "../testing/rig"
 import type { Mode } from "./ports"
 import { GuardedEngine } from "./guard"
 
@@ -16,8 +16,8 @@ const flush = async () => {
   for (let i = 0; i < 5; i++) await Promise.resolve()
 }
 
-/** The real Vimee engine behind a guard, typed into an in-memory host like a browser would. */
-export function createGuardRig(text = "", options: { mode?: Mode; cursor?: number } = {}): GuardRig {
+/** A real engine (Vimee unless told otherwise) behind a guard, typed into an in-memory host like a browser would. */
+export function createGuardRig(text = "", options: { mode?: Mode; cursor?: number; engine?: EngineId } = {}): GuardRig {
   const rig = createRig(text, options)
   const messages: string[] = []
   const keys: string[] = []

@@ -122,4 +122,5 @@ export const AUDIT_CASES: Array<[name: string, text: string, keys: string]> = [
   ["insert dot","a b","ix<Esc>w."],
   ["A repeat count","a","3Ax<Esc>"],
   ["C-[","abc","Ax<C-[>x"],
+  ["? from inside a match","foo a foo","$?foo<CR>x"],
 ]

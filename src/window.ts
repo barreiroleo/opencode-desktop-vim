@@ -4,7 +4,7 @@ import { createClipboard } from "./clipboard/window"
 import { readConfig } from "./config"
 import { VimController } from "./core/controller"
 import { GuardedEngine } from "./core/guard"
-import { VimeeEngine } from "./engines/vimee/engine"
+import { createEngine } from "./engines/create"
 import { DomOverlay } from "./ui/overlay-dom"
 import { StatusLine, type StatusView } from "./core/status"
 import { pillLabel, pillTone } from "./ui/mode-pill"
@@ -17,8 +17,8 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const status = new StatusLine(config.defaultMode, setView)
   const overlay = new DomOverlay()
   const clipboard = createClipboard(ctx)
-  const vimee = new VimeeEngine({ clipboard, overlay, defaultMode: config.defaultMode })
-  const engine = new GuardedEngine({ inner: vimee, clipboard, feedback: status })
+  const inner = createEngine(config.engine, { clipboard, overlay, defaultMode: config.defaultMode, onMessage: (text) => status.message(text) })
+  const engine = new GuardedEngine({ inner, clipboard, feedback: status })
   const controller = new VimController({ engine, overlay, onMode: (mode) => status.setMode(mode) })
   const enabled = () => ctx.stores.prefs.value.enabled
 
