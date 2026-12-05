@@ -89,7 +89,8 @@ export class CmSession {
       this.cm.load(snap.text)
       this.baseline = snap.text
     }
-    const cursor = this.vim.insertMode ? snap.cursor : clampNormal(snap.text, snap.cursor)
+    // A visual head may rest on the line break (`v$`, a block through a short line), where normal mode would clamp it.
+    const cursor = this.vim.insertMode || this.vim.visualMode ? snap.cursor : clampNormal(snap.text, snap.cursor)
     if (cursor === this.lastCursor) return
     if (!this.vim.visualMode) this.cm.setCursor(this.cm.posFromIndex(cursor))
     else this.cm.setSelection(this.cm.getCursor("anchor"), this.cm.posFromIndex(cursor))

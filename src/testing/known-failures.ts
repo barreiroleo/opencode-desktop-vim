@@ -9,16 +9,6 @@ export const KNOWN_FAILURES: Record<EngineId, ReadonlySet<string>> = {
   vimee: new Set(AUDIT_KNOWN_FAILURES.vimee),
   cmvim: new Set([
     ...AUDIT_KNOWN_FAILURES.cmvim,
-    // Visual block differs from Neovim in the core: short lines are not clipped, padded by A or skipped by I.
-    "clips the highlight to short lines",
-    "skips short lines for I and pads them for A",
-    '"abcd\\nef\\nijkl" lll<C-v>jjAX<Esc>',
-    '"abcd\\nef\\nijkl" lll<C-v>jjIX<Esc>',
-    // The core leaves the caret on the last line of the block after A, and repeats an insert with a line break.
-    "leaves the cursor on the first line where the insert began",
-    '"abcd\\nefgh\\nijkl" l<C-v>jAX<Esc>',
-    "does not repeat an insert that holds a line break",
-
     // The core's dd on the last line registers "\ntwo" as linewise, so p adds a blank line. dk from the last line keeps a break.
     '"one\\ntwo" Gddp gives "one\\ntwo"',
     '"one\\ntwo\\nthree" Gdk',

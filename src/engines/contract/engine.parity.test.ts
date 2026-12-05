@@ -90,6 +90,8 @@ describe.each(ENGINES)("%s engine", (engine) => {
     ["abcd\nefgh\nijkl", "<C-v>jlcXY<Esc>"],
     ["abcd\nef\nijkl", "lll<C-v>jjAX<Esc>"],
     ["abcd\nef\nijkl", "lll<C-v>jjIX<Esc>"],
+    ["abcd\nef\nijkl", "lll<C-v>jjcX<Esc>"],
+    ["abcd\nefgh\nijkl", "<C-v>jlIXY<Esc>"],
     ["abcd\nefgh\nijkl", "<C-v>jlokd"],
     ["abcd\nefgh\nijkl", "l<C-v>jlOd"],
   ]

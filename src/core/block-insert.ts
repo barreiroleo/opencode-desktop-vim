@@ -1,5 +1,5 @@
-import type { HostEditor } from "../../core/ports"
-import { minimalEdit } from "../../core/diff"
+import type { HostEditor } from "./ports"
+import { minimalEdit } from "./diff"
 
 export interface BlockInsert {
   startLine: number
@@ -32,16 +32,18 @@ export function repeatOnLines(text: string, block: BlockInsert, typed: string, a
 /**
  * Esc after a block `I`, `A` or `c`: repeats the text typed on the first line onto the other lines of the block.
  * Does nothing when the typing is not one run of text on that line, e.g. it holds a line break.
+ * Returns whether the typing was repeated.
  */
-export function repeatBlockInsert(host: HostEditor, block: BlockInsert, entryText: string, append: boolean) {
+export function repeatBlockInsert(host: HostEditor, block: BlockInsert, entryText: string, append: boolean): boolean {
   const { text, cursor } = host.snapshot()
   const before = entryText.split("\n")
   const after = text.split("\n")
-  if (before.length !== after.length) return
+  if (before.length !== after.length) return false
   const typed = typedAt(before[block.startLine] ?? "", after[block.startLine] ?? "", block.col)
-  if (typed === undefined) return
+  if (typed === undefined) return false
   const edit = minimalEdit(text, repeatOnLines(text, block, typed, append))
-  if (!edit) return
+  if (!edit) return true
   host.replace(edit.from, edit.to, edit.text)
   host.setCursor(cursor)
+  return true
 }

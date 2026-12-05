@@ -49,14 +49,15 @@ export class InsertTyping {
   }
 
   /** Esc: replays the typing into the shim, lets the core leave insert mode, and makes the change one undo step. */
-  leave(session: CmSession, host: HostEditor) {
+  leave(session: CmSession, host: HostEditor, finish?: (entryText: string) => boolean) {
     const snap = host.snapshot()
     const entry = this.entry
     if (entry) this.replay(session, entry, snap)
     session.baseline = snap.text
     session.key("<Esc>")
     const { edit } = session.applyTo(host)
-    const origin = entry && (entry.origin ?? (edit || this.overwritten.length ? entry.text : undefined))
+    const repeated = !!entry && !!finish?.(entry.text)
+    const origin = entry && (entry.origin ?? (edit || repeated || this.overwritten.length ? entry.text : undefined))
     this.clear()
     if (origin !== undefined && origin !== session.baseline) collapseChange(host, origin)
     session.lastCursor = host.snapshot().cursor

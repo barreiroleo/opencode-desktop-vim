@@ -1,6 +1,6 @@
 import { resetContext, type VimContext } from "@vimee/core"
 import type { HostEditor, Snapshot } from "../../core/ports"
-import { repeatBlockInsert } from "./block-insert"
+import { repeatBlockInsert } from "../../core/block-insert"
 import { clampNormal, offsetOf, positionOf } from "./buffer"
 import { changeWithInsert, type InsertEntry } from "./insert-record"
 import { collapseChange } from "../../core/undo-group"

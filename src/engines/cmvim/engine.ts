@@ -1,5 +1,6 @@
 import { HistoryRecall } from "../../core/history-recall"
 import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
+import { BlockPlan } from "./block-plan"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
 import { InsertTyping } from "./insert-typing"
@@ -36,6 +37,7 @@ export class CmVimEngine implements VimEngine {
   private readonly recall = new HistoryRecall()
   private readonly dialogs: DialogHost
   private readonly yankFlash: CmYankFlash
+  private readonly block = new BlockPlan()
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
@@ -118,6 +120,7 @@ export class CmVimEngine implements VimEngine {
     this.puts.cancel()
     this.yankFlash.flash.cancel()
     this.typing.clear()
+    this.block.cancel()
     this.recall.clear()
     this.bridge.reset()
     this.session = this.boot()
@@ -151,7 +154,7 @@ export class CmVimEngine implements VimEngine {
       return { consumed: true }
     }
     if (name !== "<Esc>") return this.typing.overwrite(this.session, key, host)
-    this.typing.leave(this.session, host)
+    this.typing.leave(this.session, host, (entryText) => this.block.finish(this.session, host, entryText))
     this.bridge.flush(host)
     this.redraw()
     return { consumed: true }
@@ -198,7 +201,9 @@ export class CmVimEngine implements VimEngine {
   // ---- running a key through the core ----
   private run(name: string, host: HostEditor) {
     this.yankFlash.before(this.session)
+    this.block.before(this.session, name)
     this.session.key(name)
+    this.block.begin(this.session)
     this.commit(host)
   }
 
