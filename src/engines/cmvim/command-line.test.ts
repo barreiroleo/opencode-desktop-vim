@@ -42,6 +42,21 @@ describe("cmvim command line editing", () => {
     expect(line()).toEqual({ prefix: "/", value: "b", cursor: 1 })
   })
 
+  it("starts history over when the recalled line is edited", async () => {
+    const { rig, line } = await open("foo", ":a<CR>:b<CR>:<Up><Up>x")
+    expect(line()?.value).toBe("ax")
+    await rig.press("<Down>")
+    expect(line()?.value).toBe("ax")
+  })
+
+  it("echoes a search after it ran, unless it said something itself", async () => {
+    expect((await open("foo bar", "/bar<CR>")).messages).toEqual(["/bar"])
+    expect((await open("foo bar", "?foo<CR>")).messages).toEqual(["?foo"])
+    expect((await open("foo bar", "/zzz<CR>")).messages).toHaveLength(1)
+    expect((await open("foo bar", "/zzz<CR>")).messages[0]).toContain("zzz")
+    expect((await open("foo bar", ":s/foo/x<CR>")).messages).not.toContain(":s/foo/x")
+  })
+
   it("reports a missed search and a bad command as messages", async () => {
     expect((await open("foo", "/zzz<CR>")).messages.join("|")).toContain("zzz")
     expect((await open("foo", ":nosuchcmd<CR>")).messages.join("|")).toMatch(/nosuchcmd|Not an editor command/)

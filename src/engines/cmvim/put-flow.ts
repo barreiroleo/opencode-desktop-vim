@@ -1,3 +1,4 @@
+import type { CmSession } from "./session"
 import { cleanClipboardText } from "../../core/clipboard-text"
 import { PutGate } from "../../core/put-gate"
 import type { Clipboard, HostEditor, Key, Snapshot } from "../../core/ports"
@@ -73,4 +74,12 @@ export class PutFlow {
       if (!result.consumed && this.target.isInsert()) typeKey(item.key, item.host)
     }
   }
+}
+
+/** `p`, `P` and `.` repeating a put read the clipboard first. A register or operator in front means a different command. */
+export function isPut(session: CmSession, name: string): boolean {
+  const { vim } = session
+  if (vim.insertMode || vim.inputState.registerName || vim.inputState.operator) return false
+  if (name === "p" || name === "P") return true
+  return name === "." && (vim.lastEditActionCommand as { action?: string } | undefined)?.action === "paste"
 }

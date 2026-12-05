@@ -1,16 +1,17 @@
-import { HistoryRecall } from "../../core/history-recall"
 import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
 import { Corrections } from "./corrections"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
+import { HostKeys } from "./host-keys"
 import { InsertTyping } from "./insert-typing"
 import { swallowsAlt, vimName } from "./keys"
 import type { Schedule } from "../../core/yank-flash"
 import { CmYankFlash } from "./yank-flash"
 import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
-import { PutFlow } from "./put-flow"
+import { PutFlow, isPut } from "./put-flow"
 import { vimMessage } from "./messages"
+import { resetPromptHistory, searchEcho } from "./prompt"
 import { quoteAlias } from "./quote-alias"
 import { CmSession, clampNormal } from "./session"
 
@@ -33,11 +34,13 @@ export class CmVimEngine implements VimEngine {
   private readonly typing = new InsertTyping()
   private readonly bridge: ClipboardBridge
   private readonly puts: PutFlow
-  private readonly recall = new HistoryRecall()
   private readonly dialogs: DialogHost
   private readonly yankFlash: CmYankFlash
   private readonly yank: YankOperator
   private readonly fixes = new Corrections()
+  private readonly hostKeys = new HostKeys((message) => this.say(message))
+  /** Whether a message was shown since the last prompt key. */
+  private said = false
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
@@ -46,7 +49,8 @@ export class CmVimEngine implements VimEngine {
     this.dialogs = new DialogHost({
       operate: (fn) => this.operate(fn),
       notify: (message) => this.say(message),
-      submitted: (prefix, value) => prefix === ":" && this.fixes.exLine(this.session, value),
+      submitted: (prefix, value) => this.submitted(prefix, value),
+      resetHistory: (prefix) => resetPromptHistory(this.session.Vim, prefix),
     })
     this.puts = new PutFlow(deps.clipboard, {
       useClipboard: (text, linewise) => this.session.Vim.getRegisterController().unnamedRegister.setText(text, linewise),
@@ -74,7 +78,15 @@ export class CmVimEngine implements VimEngine {
     return session
   }
 
+  /** A prompt was submitted. The core already ran it and may have said something, like a missed search. */
+  private submitted(prefix: string, value: string) {
+    if (prefix === ":") this.fixes.exLine(this.session, value)
+    const echo = searchEcho(prefix, value, this.said)
+    if (echo) this.say(echo)
+  }
+
   private say(message: string) {
+    this.said = true
     this.deps.onMessage?.(vimMessage(message))
   }
 
@@ -132,7 +144,7 @@ export class CmVimEngine implements VimEngine {
     this.yankFlash.flash.cancel()
     this.typing.clear()
     this.fixes.block.cancel()
-    this.recall.clear()
+    this.hostKeys.clear()
     this.bridge.reset()
     this.session = this.boot()
     this.deps.overlay.clear()
@@ -142,6 +154,7 @@ export class CmVimEngine implements VimEngine {
   handleKey(key: Key, host: HostEditor): { consumed: boolean } {
     this.session.host = host
     if (this.dialogs.isOpen) {
+      this.said = false
       this.dialogs.feed(key)
       return { consumed: true }
     }
@@ -176,44 +189,15 @@ export class CmVimEngine implements VimEngine {
     this.session.sync(snap)
     const idle = this.session.idle()
     const normal = !this.session.vim.visualMode
-    if (normal && idle && rawName === "<Esc>") return { consumed: false }
-    if (normal && idle && rawName === "<CR>") return this.submit(host)
-    if (normal && idle && rawName === "U") return this.lineUndoUnsupported()
-    if (normal && idle && !key.ctrl && (rawName === "j" || rawName === "k") && this.recall.canBrowse(snap.text)) {
-      return this.browse(rawName, host, snap.text)
+    if (normal && idle) {
+      const result = this.hostKeys.handle(rawName, key, host, snap)
+      if (result) return result
     }
-    this.recall.clear()
+    this.hostKeys.clear()
     const name = quoteAlias(this.session, rawName)
-    if (this.isPut(name)) return this.puts.start(name, host, snap)
+    if (isPut(this.session, name)) return this.puts.start(name, host, snap)
     this.run(name, host)
     return { consumed: true }
-  }
-
-  /** Line undo (`U`) would need the history of the line, which the host's native undo does not keep. */
-  private lineUndoUnsupported() {
-    this.say("Not supported: U")
-    return { consumed: true }
-  }
-
-  private submit(host: HostEditor) {
-    this.recall.clear()
-    host.dispatch("submit")
-    return { consumed: true }
-  }
-
-  private browse(name: "j" | "k", host: HostEditor, text: string) {
-    host.setCursor(name === "k" ? 0 : text.length)
-    host.dispatch(name === "k" ? "history.previous" : "history.next")
-    this.recall.browsed(host.snapshot().text)
-    return { consumed: true }
-  }
-
-  /** `p`, `P` and `.` repeating a put read the clipboard first. A register or operator in front means a different command. */
-  private isPut(name: string): boolean {
-    const { vim } = this.session
-    if (vim.insertMode || vim.inputState.registerName || vim.inputState.operator) return false
-    if (name === "p" || name === "P") return true
-    return name === "." && (vim.lastEditActionCommand as { action?: string } | undefined)?.action === "paste"
   }
 
   // ---- running a key through the core ----

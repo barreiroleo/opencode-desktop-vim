@@ -9,6 +9,8 @@ export interface DialogDeps {
   notify(message: string): void
   /** A prompt was submitted and the core ran it, inside the same operation. */
   submitted(prefix: string, value: string): void
+  /** The line of this prefix was edited, so the history position it kept no longer applies. */
+  resetHistory(prefix: string): void
 }
 
 /** The prompt the core opened for `:`, `/` or `?`, if one is open. Keys go to it instead of the core. */
@@ -32,7 +34,7 @@ export class DialogHost {
       return () => {}
     }
     const prefix = template?.querySelector?.("span")?.textContent ?? ""
-    this.current = new CommandLine(prefix, callback, options, (fn) => this.deps.operate(fn), (p, v) => this.deps.submitted(p, v))
+    this.current = new CommandLine(prefix, callback, options, (fn) => this.deps.operate(fn), (p, v) => this.deps.submitted(p, v), () => this.deps.resetHistory(prefix))
     return this.current.close
   }
 

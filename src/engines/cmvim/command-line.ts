@@ -49,6 +49,8 @@ export class CommandLine {
     options: DialogOptions,
     private readonly run: (fn: () => void) => void,
     private readonly submitted: (prefix: string, value: string) => void = () => {},
+    /** Forgets where in the history the line was recalled from, once the user edits it. */
+    private readonly resetHistory: () => void = () => {},
   ) {
     this.input.set(options.value ?? "")
     this.onKeyDown = options.onKeyDown
@@ -80,7 +82,13 @@ export class CommandLine {
     if (history) return this.recall(history, { ...key, ctrl: false })
     const result = this.input.apply(key)
     if (result === "empty") return this.interrupt("Backspace", key)
-    if (result === "edit") this.keyUp(key.key, key)
+    if (result === "edit") this.edited(key)
+  }
+
+  /** Typing after a recall starts over, like Vim: Up and Down match what is typed, not the old position. */
+  private edited(key: Key) {
+    this.resetHistory()
+    this.keyUp(key.key, key)
   }
 
   private submit() {
