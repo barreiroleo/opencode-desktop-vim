@@ -1,4 +1,5 @@
 import type { Mode, VimEngine } from "../core/ports"
+import { CmVimEngine } from "../engines/cmvim/engine"
 import { VimeeEngine } from "../engines/vimee/engine"
 import { FakeClipboard, FakeHost, FakeOverlay, nativeKey, parseKeys } from "./fakes"
 
@@ -46,7 +47,7 @@ function createVimee({ clipboard, overlay, defaultMode }: Fakes): VimEngine {
 
 const ENGINES: Record<EngineId, (fakes: Fakes) => VimEngine> = {
   vimee: createVimee,
-  cmvim: createVimee,
+  cmvim: ({ clipboard, overlay, defaultMode }) => new CmVimEngine({ clipboard, overlay, defaultMode }),
 }
 
 /** An engine over an in-memory host, typed into like a browser would. */
