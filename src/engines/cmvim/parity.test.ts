@@ -34,6 +34,10 @@ const CASES: Array<[string, string]> = [
   ["abc\ndef\nghi", "v$jd"],
   ["abc\ndef", "v$y$p"],
   ["abc\ndef", "v$<Esc>x"],
+  // `?` finds a match the caret is inside of, and wraps to the last match.
+  ["foo a foo b foo\nxfoo\nfoo", "6l?foo<CR>x"],
+  ["foo a foo b foo\nxfoo\nfoo", "?foo<CR>x"],
+  ["foo a foo b foo\nxfoo\nfoo", "$d?foo<CR>"],
   // The caret after :d and :s.
   ["a\nb\n  c", "<Esc>:2d<CR>"],
   ["foo\n  bar foo\nbaz", "<Esc>:1,2s/foo/x/<CR>"],

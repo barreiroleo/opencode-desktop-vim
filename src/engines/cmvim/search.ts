@@ -23,13 +23,18 @@ export function searchCursor(host: SearchHost, query: RegExp, start: Pos) {
     return false
   }
 
+  /**
+   * The last match that starts before `at`, like Vim's `?`. CM5 asks for one that also ends before it, which skips
+   * the match the caret is in the middle of.
+   */
   function backward(at: Pos): boolean {
     for (let line = at.line; line >= 0; line--) {
       const text = host.getLine(line)
-      const limit = line === at.line ? at.ch : text.length
+      // A wrapped search starts at `new Pos(lastLine)`, whose column is undefined: the whole line.
+      const limit = line === at.line && Number.isFinite(at.ch) ? at.ch : Infinity
       let last: RegExpExecArray | null = null
       re.lastIndex = 0
-      for (let m = re.exec(text); m && m.index + m[0].length <= limit; m = re.exec(text)) {
+      for (let m = re.exec(text); m && m.index < limit; m = re.exec(text)) {
         last = m
         if (!m[0].length) re.lastIndex++
       }
