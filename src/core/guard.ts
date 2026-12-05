@@ -1,7 +1,9 @@
 import { InsertChords } from "./insert-chords"
 import { OneShot } from "./one-shot"
+import { UndoTracker } from "./undo-tracker"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
-import type { Clipboard, HostEditor, Key, Mode, Selection, VimEngine } from "./ports"
+import type { Clipboard, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
+import { visualEnds } from "./selection"
 import { Showcmd } from "./showcmd"
 import type { Feedback } from "./status"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
@@ -30,14 +32,6 @@ export const OLDEST_CHANGE = "Already at oldest change"
 export const NEWEST_CHANGE = "Already at newest change"
 
 const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined }
-/** A native selection excludes its end unit, while Vim's visual selection includes the unit under the caret. */
-function visualEnds(text: string, { anchor, head }: Selection): Selection {
-  const from = Math.min(anchor, head)
-  let last = Math.max(anchor, head) - 1
-  if (last > from && text[last] === "\n") last--
-  return head > anchor ? { anchor: from, head: last } : { anchor: last, head: from }
-}
-
 const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
 
 /**
@@ -50,6 +44,7 @@ export class GuardedEngine implements VimEngine {
   private readonly oneShot = new OneShot()
   private readonly inner: VimEngine
   private readonly showcmd = new Showcmd()
+  private readonly undos = new UndoTracker()
   private readonly feedback: Feedback
 
   constructor(deps: GuardDeps) {
@@ -126,6 +121,7 @@ export class GuardedEngine implements VimEngine {
   private insert(key: Key, host: HostEditor): { consumed: boolean } {
     this.showcmd.clear()
     const result = this.insertKey(key, host)
+    if (this.inner.mode() !== "insert") this.undos.afterInsertKey(host.snapshot().text)
     this.feedback.keys(this.chords.waiting ? "^R" : "")
     return result
   }
@@ -145,13 +141,24 @@ export class GuardedEngine implements VimEngine {
   /** Runs a command key and tells the user about what it did not do: pending keys, and undo without a change. */
   private watched(key: Key, host: HostEditor): { consumed: boolean } {
     const undo = this.undoKind(key)
-    const before = undo ? host.snapshot().text : ""
+    const before = host.snapshot()
     const result = this.command(key, host)
-    if (undo && host.snapshot().text === before) this.feedback.message(undo === "u" ? OLDEST_CHANGE : NEWEST_CHANGE)
+    if (undo) this.afterUndo(undo, before, host)
+    else this.undos.afterCommand(before, host.snapshot(), this.inner.mode() === "insert")
     this.showcmd.add(key)
     if (!this.pending()) this.showcmd.clear()
     this.feedback.keys(this.filter.commandLine || this.showcmd.text())
     return result
+  }
+
+  /** An undo that changed nothing says so. One that did puts the caret at the start of the change, like Vim. */
+  private afterUndo(kind: "u" | "r", before: Snapshot, host: HostEditor) {
+    const now = host.snapshot()
+    const landing = this.undos.landing(kind, before, now)
+    if (landing === undefined) return this.feedback.message(kind === "u" ? OLDEST_CHANGE : NEWEST_CHANGE)
+    if (landing === now.cursor) return
+    host.setCursor(landing)
+    this.inner.focus(host)
   }
 
   /** `u` or Ctrl-R as a whole command, possibly after a count. */

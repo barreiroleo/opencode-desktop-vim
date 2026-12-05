@@ -1,11 +1,11 @@
-export interface Edit {
+export interface Replacement {
   from: number
   to: number
   text: string
 }
 
 /** The smallest single replacement turning `before` into `after`. Safe on encoded text, where one char is one unit. */
-export function minimalEdit(before: string, after: string): Edit | undefined {
+export function minimalEdit(before: string, after: string): Replacement | undefined {
   if (before === after) return undefined
   const limit = Math.min(before.length, after.length)
   let prefix = 0

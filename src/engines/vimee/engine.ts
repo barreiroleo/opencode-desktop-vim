@@ -3,7 +3,7 @@ import { createInitialContext, resetContext, type VimContext } from "@vimee/core
 import type { Clipboard, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
 import { MotionBuffer, clampNormal, offsetOf, positionOf } from "./buffer"
 import { ColumnMemory } from "./column"
-import { minimalEdit } from "./diff"
+import { minimalEdit } from "../../core/diff"
 import { HistoryRecall } from "./history-recall"
 import { Drawer, YANK_FLASH_MS } from "./drawer"
 import { leaveInsert, undoRedo, type Landed } from "./host-steps"

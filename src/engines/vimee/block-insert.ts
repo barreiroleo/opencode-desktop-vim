@@ -1,5 +1,5 @@
 import type { HostEditor } from "../../core/ports"
-import { minimalEdit } from "./diff"
+import { minimalEdit } from "../../core/diff"
 
 export interface BlockInsert {
   startLine: number
