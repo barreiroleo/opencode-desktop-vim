@@ -1,6 +1,7 @@
 import { HistoryRecall } from "../../core/history-recall"
 import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
 import { BlockPlan } from "./block-plan"
+import { ExCaret } from "./ex-caret"
 import { EofDelete } from "./eof-delete"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
@@ -44,12 +45,17 @@ export class CmVimEngine implements VimEngine {
   private readonly block = new BlockPlan()
   private readonly pasteCaret = new PasteCaret()
   private readonly eofDelete = new EofDelete()
+  private readonly exCaret = new ExCaret()
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
     this.yankFlash = new CmYankFlash(() => this.redraw(), deps.schedule)
     this.yank = new YankOperator((spans) => this.yankFlash.note(spans))
-    this.dialogs = new DialogHost({ operate: (fn) => this.operate(fn), notify: (message) => deps.onMessage?.(message) })
+    this.dialogs = new DialogHost({
+      operate: (fn) => this.operate(fn),
+      notify: (message) => deps.onMessage?.(message),
+      submitted: (prefix, value) => prefix === ":" && this.exCaret.settle(this.session, value),
+    })
     this.puts = new PutFlow(deps.clipboard, {
       useClipboard: (text, linewise) => this.session.Vim.getRegisterController().unnamedRegister.setText(text, linewise),
       run: (name, host) => this.run(name, host),
@@ -214,7 +220,6 @@ export class CmVimEngine implements VimEngine {
     this.pasteCaret.before(this.session)
     this.session.key(name)
     this.pasteCaret.settle(this.session, name === ".")
-    this.eofDelete.settle(this.session)
     this.block.begin(this.session)
     this.commit(host)
   }
@@ -226,6 +231,7 @@ export class CmVimEngine implements VimEngine {
   }
 
   private commit(host: HostEditor) {
+    this.eofDelete.settle(this.session)
     const { edit, before } = this.session.applyTo(host)
     this.bridge.flush(host)
     this.typing.track(this.session, edit ? before : undefined)

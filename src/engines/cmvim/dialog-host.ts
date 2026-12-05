@@ -7,6 +7,8 @@ export interface DialogDeps {
   /** Runs `fn` as one shim operation and applies its edits to the host. */
   operate(fn: () => void): void
   notify(message: string): void
+  /** A prompt was submitted and the core ran it, inside the same operation. */
+  submitted(prefix: string, value: string): void
 }
 
 /** The prompt the core opened for `:`, `/` or `?`, if one is open. Keys go to it instead of the core. */
@@ -30,7 +32,7 @@ export class DialogHost {
       return () => {}
     }
     const prefix = template?.querySelector?.("span")?.textContent ?? ""
-    this.current = new CommandLine(prefix, callback, options, (fn) => this.deps.operate(fn))
+    this.current = new CommandLine(prefix, callback, options, (fn) => this.deps.operate(fn), (p, v) => this.deps.submitted(p, v))
     return this.current.close
   }
 

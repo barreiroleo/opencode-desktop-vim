@@ -61,7 +61,5 @@ export const AUDIT_KNOWN_FAILURES = {
     "v$ d: v$d",
     "_ g_: g_x",
     "d}: d}",
-    ":s: <Esc>:s/foo/bar/g<CR>",
-    ":d: <Esc>:2d<CR>",
   ],
 } as const

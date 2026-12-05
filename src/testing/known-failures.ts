@@ -8,5 +8,6 @@ import type { EngineId } from "./rig"
 export const KNOWN_FAILURES: Record<EngineId, ReadonlySet<string>> = {
   vimee: new Set(AUDIT_KNOWN_FAILURES.vimee),
   cmvim: new Set([
-    ...AUDIT_KNOWN_FAILURES.cmvim,  ]),
+    ...AUDIT_KNOWN_FAILURES.cmvim,
+  ]),
 }

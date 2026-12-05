@@ -36,6 +36,7 @@ export class CommandLine {
     private readonly callback: ((value?: string) => void) | undefined,
     options: DialogOptions,
     private readonly run: (fn: () => void) => void,
+    private readonly submitted: (prefix: string, value: string) => void = () => {},
   ) {
     this.value = options.value ?? ""
     this.onKeyDown = options.onKeyDown
@@ -70,6 +71,7 @@ export class CommandLine {
   private submit() {
     this.ended = true
     this.callback?.(this.value)
+    this.submitted(this.prefix, this.value)
   }
 
   private erase(key: Key) {
