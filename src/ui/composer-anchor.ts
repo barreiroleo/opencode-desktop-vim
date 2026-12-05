@@ -4,7 +4,7 @@ export const ACTIONS = '[data-slot="composer-actions"]'
 
 /**
  * Tells the plugin's overlays when the composer they are measured from may have moved or changed: window resize,
- * scrolling, a size change of the composer or its toolbar, and the hover and focus that reveal hidden toolbar
+ * scrolling, a size change of the composer, its toolbar or its ancestors, and the hover and focus that reveal hidden toolbar
  * controls. The app's DOM is only read and listened to.
  */
 export class ComposerAnchor {
@@ -54,6 +54,8 @@ export class ComposerAnchor {
     this.observer = new ResizeObserver(this.onChange)
     const controls = composer.querySelector<HTMLElement>(CONTROLS)
     for (const el of [composer, controls, controls?.firstElementChild]) if (el) this.observer.observe(el)
+    // A centered composer with a maximum width moves without resizing when the sidebar toggles, but its ancestors resize.
+    for (let el = composer.parentElement; el && el !== this.win.document.body; el = el.parentElement) this.observer.observe(el)
   }
 
   private stop() {
