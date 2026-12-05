@@ -100,7 +100,7 @@ Run `/vim` in the prompt, or "Toggle Vim mode" in the command palette. The choic
 
 ## Status
 
-The GUI plugin API is experimental. The plugin is pinned to `@opencode/plugin` 2.4.3 and relies on internal composer selectors, so a Desktop update may break it. Fixes usually land in `src/hosts/`. Proposals that would make it robust are in [docs/opencode-upstream.md](docs/opencode-upstream.md).
+The GUI plugin API is experimental. The plugin builds against `@opencode/plugin` `^2.4.3`, and CI checks the latest SDK daily. The e2e suite runs against the Desktop 2.4.3 source. The plugin relies on internal composer selectors, so a Desktop update may break it. Fixes usually land in `src/hosts/`. Proposals that would make it robust are in [docs/opencode-upstream.md](docs/opencode-upstream.md).
 
 Untested:
 
@@ -132,6 +132,8 @@ npm run e2e         # tests in the real app
 The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [e2e/README.md](e2e/README.md). Stable Desktop opens no debugging port, so automated tests cannot use it.
 
 The `release` branch is built by CI. OpenCode installs git plugins without running scripts and fails if `package.json` has a `build` or `prepare` script, so the workflow in `.github/workflows/release.yml` tests and builds `master`, then commits the bundle with a reduced `package.json` to `release`. Do not edit that branch by hand.
+
+The workflow in `.github/workflows/compat.yml` runs daily and on each push to `master`. It typechecks, tests and builds against the minimum and the latest `@opencode/plugin`, so it catches SDK API changes but not Desktop DOM changes.
 
 Source layout:
 

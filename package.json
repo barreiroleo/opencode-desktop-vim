@@ -13,11 +13,9 @@
     "test": "vitest run",
     "e2e": "vitest run --config e2e/vitest.config.ts"
   },
-  "dependencies": {
-    "@opencode/plugin": "2.4.3",
-    "@replit/codemirror-vim-core": "0.1.0"
-  },
   "devDependencies": {
+    "@opencode/plugin": "^2.4.3",
+    "@replit/codemirror-vim-core": "0.1.0",
     "@types/node": "^22.0.0",
     "electron": "*",
     "happy-dom": "^20.0.0",

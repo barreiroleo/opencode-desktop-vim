@@ -1,0 +1,31 @@
+# Catches API changes in the @opencode/plugin SDK, not Desktop DOM changes (those need the e2e suite).
+name: compat
+
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+  push:
+    branches: [master]
+
+jobs:
+  compat:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        plugin: ["2.4.3", latest]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - name: Install Neovim for the parity tests
+        run: sudo apt-get update && sudo apt-get install -y neovim
+      - run: npm ci
+      - run: npm install --no-save @opencode/plugin@${{ matrix.plugin }}
+      - run: npm ls @opencode/plugin
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
