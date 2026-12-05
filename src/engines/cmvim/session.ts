@@ -1,6 +1,7 @@
 import { initVim, type CM5EditorInterface, type Vim, type vimState } from "@replit/codemirror-vim-core"
 import { minimalEdit, type Replacement } from "../../core/diff"
 import type { HostEditor, Mode, Snapshot } from "../../core/ports"
+import { defineMotions } from "./motions"
 import { Pos } from "./pos"
 import { CmShim, type Range, type ShimHooks } from "./shim"
 import { CM } from "./statics"
@@ -34,6 +35,7 @@ export class CmSession {
     this.Vim.suppressErrorLogging = true
     this.cm = new CmShim(hooks)
     this.cm.state.vim = null
+    defineMotions(this.Vim)
     this.Vim.enterVimMode(this.api)
     if (defaultMode === "insert") this.key("i")
   }

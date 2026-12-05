@@ -20,6 +20,12 @@ const CASES: Array<[string, string]> = [
   ["one\ntwo\nthree", "jdjp"],
   ["a\nb\nc", "<Esc>:3d<CR>p"],
   ["a\nb\nc", "<Esc>:2,3d<CR>"],
+  // `}` after an operator is linewise from the start of a line, and `g_` exists.
+  ["a\nb\n\nc\nd\n\n\ne", "jd}"],
+  ["  a\nb\n\nc", "wd}"],
+  ["a\nb\n\nc\nd\n\n\ne", "d2}"],
+  ["  abc def  ", "dg_"],
+  ["a  \nbc  \n d ", "2g_x"],
   // The caret after :d and :s.
   ["a\nb\n  c", "<Esc>:2d<CR>"],
   ["foo\n  bar foo\nbaz", "<Esc>:1,2s/foo/x/<CR>"],
