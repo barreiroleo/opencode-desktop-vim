@@ -47,6 +47,8 @@ describe("routeKey", () => {
     ["Ctrl-N and Ctrl-P go to the engine in normal", input(press("n", { ctrl: true })), ENGINE],
     ["Ctrl-N passes in insert", input(press("n", { ctrl: true }), { mode: "insert" }), PASS],
     ["Ctrl-V goes to the engine in normal", input(press("v", { ctrl: true })), ENGINE],
+    ["Ctrl-A and Ctrl-X go to the engine in normal", input(press("x", { ctrl: true })), ENGINE],
+    ["Ctrl-A goes to the engine in visual", input(press("a", { ctrl: true }), { mode: "visual" }), ENGINE],
     ["Ctrl-V goes to the engine in visual", input(press("v", { ctrl: true }), { mode: "visual" }), ENGINE],
     ["Ctrl-V passes in insert, as paste", input(press("v", { ctrl: true }), { mode: "insert" }), PASS],
     ["Ctrl+Shift+V passes as paste", input(press("V", { ctrl: true, shift: true })), PASS],

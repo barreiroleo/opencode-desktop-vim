@@ -36,14 +36,15 @@ const isInsertChord = (key: Key) => !key.shift && (INSERT_CHORDS.has(key.key.toL
 
 /**
  * Ctrl chords the engine owns. Ctrl-J is a line break in insert mode and `j` elsewhere (the app binds it to the
- * bottom panel). Ctrl-N/P are `j`/`k`, Ctrl-V is visual block and Ctrl-D/U/F/B/E/Y scroll, all outside insert mode, where the host keeps them.
+ * bottom panel). Ctrl-N/P are `j`/`k`, Ctrl-A/X increment and decrement, Ctrl-V is visual block and Ctrl-D/U/F/B/E/Y scroll, all outside insert mode, where the host keeps them.
  */
 function isCtrlChordForEngine(key: Key, mode: Mode): boolean {
   if (!key.ctrl) return false
   const name = key.key.toLowerCase()
   if (key.key === "[" || name === "r" || name === "j") return true
   if (mode === "insert") return isInsertChord(key)
-  return name === "n" || name === "p" || (name === "v" && !key.shift) || isScrollChord(key)
+  if (key.shift) return false
+  return ["n", "p", "a", "x", "v"].includes(name) || isScrollChord(key)
 }
 
 /** The vertical motion a key stands for, whether it is `j`/`k` or Ctrl-J/N/P. */
