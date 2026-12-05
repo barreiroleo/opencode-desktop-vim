@@ -1,9 +1,9 @@
 import { InsertChords } from "./insert-chords"
-import { OneShot } from "./one-shot"
+import { ESCAPE, NEWEST_CHANGE, OLDEST_CHANGE, isChord, isCommandKey, normalize, plain, selectAsVisual } from "./guard-keys"
+import { OneShotFlow } from "./one-shot-flow"
 import { UndoTracker } from "./undo-tracker"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
 import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
-import { visualEnds } from "./selection"
 import { Showcmd } from "./showcmd"
 import type { Feedback } from "./status"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
@@ -13,23 +13,6 @@ export interface GuardDeps {
   clipboard?: Clipboard
   feedback?: Feedback
 }
-
-const ESCAPE: Key = { key: "Escape", ctrl: false, alt: false, meta: false, shift: false }
-const plain = (key: string): Key => ({ ...ESCAPE, key })
-
-/** Ctrl-[ is Esc. */
-const normalize = (key: Key): Key => (key.ctrl && key.key === "[" ? ESCAPE : key)
-
-/** Shift alone does not make a chord. */
-const isChord = (key: Key) => key.ctrl || key.alt || key.meta
-
-const COMMAND_NAMES = new Set(["Enter", "Escape", "Backspace"])
-
-/** A character or one of the few named keys that take part in a Vim command. Modifiers and F-keys do not. */
-const isCommandKey = (key: Key) => COMMAND_NAMES.has(key.key) || [...key.key].length === 1
-
-export const OLDEST_CHANGE = "Already at oldest change"
-export const NEWEST_CHANGE = "Already at newest change"
 
 const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined, commandLine: () => undefined }
 const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
@@ -41,7 +24,7 @@ const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undef
 export class GuardedEngine implements VimEngine {
   private readonly filter = new UnsupportedFilter()
   private readonly chords: InsertChords
-  private readonly oneShot = new OneShot()
+  private readonly oneShot: OneShotFlow
   private readonly inner: VimEngine
   private readonly showcmd = new Showcmd()
   private readonly undos = new UndoTracker()
@@ -49,6 +32,7 @@ export class GuardedEngine implements VimEngine {
 
   constructor(deps: GuardDeps) {
     this.inner = deps.inner
+    this.oneShot = new OneShotFlow(deps.inner, () => this.pending())
     this.feedback = deps.feedback ?? SILENT
     this.chords = new InsertChords({
       clipboard: deps.clipboard ?? NO_CLIPBOARD,
@@ -69,17 +53,9 @@ export class GuardedEngine implements VimEngine {
     return this.inner.register?.(name)
   }
 
-  /** A mouse selection becomes a visual selection, with the caret on the end the user dragged to. */
   select(selection: Selection, host: HostEditor): void {
     this.clear()
-    const { text } = host.snapshot()
-    const { anchor, head } = visualEnds(text, selection)
-    if (this.inner.mode() !== "normal" || this.inner.pending()) this.inner.handleKey(ESCAPE, host)
-    host.setCursor(anchor)
-    this.inner.focus(host)
-    this.inner.handleKey(plain("v"), host)
-    host.setCursor(head)
-    this.inner.focus(host)
+    selectAsVisual(this.inner, selection, host)
   }
 
   /** The command line the engine is running, for display. */
@@ -129,14 +105,14 @@ export class GuardedEngine implements VimEngine {
 
   private insertKey(key: Key, host: HostEditor): { consumed: boolean } {
     if (this.chords.handle(key, host)) return { consumed: true }
-    if (key.ctrl && key.key.toLowerCase() === "o" && !key.shift) return this.startOneShot(host)
+    if (key.ctrl && key.key.toLowerCase() === "o" && !key.shift) return this.oneShot.start(host)
     return this.inner.handleKey(key, host)
   }
 
   private normal(key: Key, host: HostEditor): { consumed: boolean } {
-    if (this.oneShot.active && this.endsOneShot(key)) return this.finishOneShot(host)
+    if (this.oneShot.active && this.oneShot.ends(key)) return this.oneShot.finish(host)
     const result = this.watched(key, host)
-    return this.oneShot.active ? this.afterOneShotKey(key, host, result) : result
+    return this.oneShot.active ? this.oneShot.afterKey(key, host, result) : result
   }
 
   /** Runs a command key and tells the user about what it did not do: pending keys, and undo without a change. */
@@ -208,37 +184,6 @@ export class GuardedEngine implements VimEngine {
   private discard(verdict: Extract<Verdict, { kind: "discard" }>, host: HostEditor): { consumed: boolean } {
     if (verdict.cancel && this.inner.pending()) this.inner.handleKey(ESCAPE, host)
     if (verdict.message) this.feedback.message(verdict.message)
-    return { consumed: true }
-  }
-
-  private startOneShot(host: HostEditor): { consumed: boolean } {
-    const from = host.snapshot()
-    this.oneShot.begin(from)
-    this.inner.handleKey(ESCAPE, host)
-    // Esc steps back one unit, but Vim's caret stays put unless it was past the last character.
-    const atLineEnd = (from.text[from.cursor] ?? "\n") === "\n"
-    if (!atLineEnd) {
-      host.setCursor(from.cursor)
-      this.inner.focus(host)
-    }
-    return { consumed: true }
-  }
-
-  /** Esc and Enter end the one-shot without running a command. Enter would submit the prompt. */
-  private endsOneShot(key: Key): boolean {
-    return !this.pending() && (key.key === "Escape" || key.key === "Enter") && !isChord(key)
-  }
-
-  /** After a key of the one-shot command: once the engine is idle again in normal mode, back to insert. */
-  private afterOneShotKey(key: Key, host: HostEditor, result: { consumed: boolean }) {
-    this.oneShot.note(key.key)
-    if (this.inner.mode() !== "normal") this.oneShot.cancel()
-    else if (!this.pending()) this.finishOneShot(host)
-    return result
-  }
-
-  private finishOneShot(host: HostEditor): { consumed: boolean } {
-    this.inner.handleKey(plain(this.oneShot.end(host.snapshot())), host)
     return { consumed: true }
   }
 }

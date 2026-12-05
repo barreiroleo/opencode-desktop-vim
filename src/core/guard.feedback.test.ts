@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { createGuardRig } from "./guard-rig"
-import { NEWEST_CHANGE, OLDEST_CHANGE } from "./guard"
+import { NEWEST_CHANGE, OLDEST_CHANGE } from "./guard-keys"
 
 describe("pending keys", () => {
   it("shows the count, operator and register while a command waits", async () => {
