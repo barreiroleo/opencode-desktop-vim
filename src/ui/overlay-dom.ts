@@ -1,6 +1,7 @@
 import type { Mode, Overlay, Span } from "../core/ports"
 import { Codec } from "../hosts/codec"
 import { planRange, readModel, type Model } from "../hosts/offsets"
+import { scrollViewport, unitRect } from "../hosts/viewport"
 import { blockWidth, characterWidth } from "./caret-width"
 
 export const MODE_ATTRIBUTE = "data-vim-mode"
@@ -108,22 +109,17 @@ export class DomOverlay implements Overlay {
     return this.caretEl
   }
 
-  /** The viewport box of the unit under the caret, or undefined when it is scrolled out of the editor. */
+  /** The viewport box of the unit under the caret, or undefined when it is scrolled out of the composer. */
   private blockBox(model: Model, offset: number) {
     const editorRect = model.editor.getBoundingClientRect()
-    const rect = this.unitRect(model, offset) ?? this.emptyRect(model.editor, editorRect)
+    const rect = unitRect(model, offset, this.doc) ?? this.emptyRect(model.editor, editorRect)
     const style = this.win.getComputedStyle(model.editor)
     const fontSize = parseFloat(style.fontSize) || 14
     const width = blockWidth(rect.width, characterWidth(style, this.doc))
     const height = rect.height > 0 ? rect.height : parseFloat(style.lineHeight) || fontSize * FALLBACK_LINE_EM
-    const hidden = editorRect.height > 0 && (rect.top < editorRect.top || rect.top + height > editorRect.bottom + 1)
+    const shown = scrollViewport(model.editor, this.win).getBoundingClientRect()
+    const hidden = shown.height > 0 && (rect.top < shown.top - 1 || rect.top + height > shown.bottom + 1)
     return hidden ? undefined : { left: rect.left, top: rect.top, width, height }
-  }
-
-  private unitRect(model: Model, offset: number): DOMRect | undefined {
-    const range = this.domRange(model, offset, offset + 1)
-    const rect = range.getClientRects()[0] ?? range.getBoundingClientRect()
-    return rect.height > 0 ? rect : undefined
   }
 
   /** An empty editor or line has no glyph to measure, so the box sits at the editor's content corner. */

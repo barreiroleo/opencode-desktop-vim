@@ -1,6 +1,7 @@
 import type { HostCommand, HostEditor, Selection, Snapshot } from "../core/ports"
 import { Codec } from "./codec"
 import { caretPoint, offsetOfPoint, planRange, readModel, type Model, type Point } from "./offsets"
+import { reveal, scrollViewport, unitRect } from "./viewport"
 
 const SUGGESTIONS = '[data-component="composer-suggestions"]'
 
@@ -96,7 +97,7 @@ export class ComposerDomEditor implements HostEditor {
   visibleLines(): number {
     const style = this.win.getComputedStyle(this.editor)
     const lineHeight = parseFloat(style.lineHeight) || (parseFloat(style.fontSize) || 14) * 1.4
-    return Math.max(1, Math.round(this.editor.clientHeight / lineHeight))
+    return Math.max(1, Math.round(scrollViewport(this.editor, this.win).clientHeight / lineHeight))
   }
 
   encode(text: string): string {
@@ -107,9 +108,13 @@ export class ComposerDomEditor implements HostEditor {
     return this.codec.decode(text)
   }
 
+  /** Moves the caret and scrolls it into view, which a programmatic selection does not do. */
   setCursor(offset: number): void {
-    const point = caretPoint(this.model(), offset)
+    const model = this.model()
+    const point = caretPoint(model, offset)
     this.select(point, point)
+    const rect = unitRect(model, offset, this.doc)
+    if (rect) reveal(scrollViewport(this.editor, this.win), rect, this.win)
   }
 
   lineBreak(): void {

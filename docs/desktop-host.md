@@ -6,6 +6,7 @@ They were validated with a throwaway spike in a Desktop dev build of tag `v2.4.3
 ## Composer
 
 - The editor is `[data-component="composer-editor"]`, a contenteditable div with text nodes, `<br>` and `data-mention` pills.
+- The editor grows with its text. Its parent `[data-component="composer-scroll"]` scrolls it (`max-height: 180px`, `scroll-padding-block: 16px`), or `[data-slot="composer-content"]` while history is previewed. A programmatic selection does not scroll the caret into view, so the app and the plugin scroll it by hand.
 - A capture-phase `keydown` listener on `window` runs before the app keymap. `preventDefault` plus `stopImmediatePropagation` hides the key from it.
 - Escape is bound to `prompt.stop`. It interrupts a running session, unless a popover is open.
 - Synthetic `KeyboardEvent("keydown")` on the editor works. Enter submits, and ArrowUp on an empty prompt recalls history.
