@@ -124,15 +124,26 @@ npm test
 npm run e2e         # tests in the real app
 ```
 
-The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [docs/desktop-host.md](docs/desktop-host.md).
+The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [docs/desktop-host.md](docs/desktop-host.md). Stable Desktop opens no debugging port, so automated tests cannot use it.
 
 Source layout:
 
-- `src/core` has key routing and the guard in front of the engine. It has no DOM.
-- `src/engines/cmvim` adapts the Vim engine.
-- `src/hosts` talks to the composer's DOM.
+- `src/core` has key routing and the guard in front of the engine. It has no DOM. The engine sits behind the ports in `src/core/ports.ts`, so it can be swapped.
+- `src/engines/cmvim` adapts the Vim engine. It runs it over a CM5 shim of the composer text. Corrections use the public Vim API (`defineOperator`, `defineMotion`) and never patch the library.
+- `src/hosts` talks to the composer's DOM. Each grapheme and each mention pill is one text unit. Edits go through `execCommand` to keep native undo and the app's input parsing.
 - `src/ui` has the caret, mode border, mode text, command-line bar and status bar.
-- `src/clipboard` reads the clipboard through the main process.
+- `src/clipboard` reads the clipboard through the main process, because windows cannot read it.
+
+Design decisions:
+
+- Behaviour in OpenCode follows [opencode-vim](https://github.com/Tarquinen/opencode-vim), whose author maintains OpenCode.
+- The engine is `@replit/codemirror-vim-core`. It replaced `@vimee/core` because it matched Neovim in 112 of 122 audit cases, against 75 for vimee.
+- Undo belongs to the composer's native history. A change and its typed text form one undo step.
+
+Open items:
+
+- OpenCode 2.4.3 bugs, which also happen with the plugin off. Recalling past the latest history entry corrupts the text, and the first prompt of a session is not saved to history.
+- `data-vim-mode` is absent on the editor until the first mode change.
 
 ## License
 
