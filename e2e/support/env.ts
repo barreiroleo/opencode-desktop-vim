@@ -10,7 +10,7 @@ export const RENDERER_PORT = 5173
 /** The OpenCode checkout whose Desktop dev build hosts the plugin. Fails with the setup steps when it is missing. */
 export function openCodeSource(): string {
   const src = process.env.OPENCODE_SRC
-  const help = "Clone tag v2.4.3 of the OpenCode repository, run `bun install` in it, and set OPENCODE_SRC to its path. See docs/desktop-host.md."
+  const help = "Clone tag v2.4.3 of the OpenCode repository, run `bun install` in it, and set OPENCODE_SRC to its path. See e2e/README.md."
   if (!src) throw new Error(`OPENCODE_SRC is not set. ${help}`)
   if (!existsSync(join(src, "packages/desktop/package.json")) || !existsSync(join(src, "node_modules")))
     throw new Error(`OPENCODE_SRC=${src} is not an installed OpenCode checkout. ${help}`)

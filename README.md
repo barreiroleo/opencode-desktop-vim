@@ -118,6 +118,8 @@ To run a local checkout, build it and add its directory to `plugins` in `~/.conf
 { "plugins": ["/path/to/opencode-desktop-vim"] }
 ```
 
+The server reads the config at startup. After that, `npm run watch` reloads the GUI on each rebuild.
+
 ```bash
 npm install
 npm run build       # bundles to dist/gui-experimental.cjs
@@ -127,7 +129,7 @@ npm test
 npm run e2e         # tests in the real app
 ```
 
-The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [docs/desktop-host.md](docs/desktop-host.md). Stable Desktop opens no debugging port, so automated tests cannot use it.
+The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [e2e/README.md](e2e/README.md). Stable Desktop opens no debugging port, so automated tests cannot use it.
 
 The `release` branch is built by CI. OpenCode installs git plugins without running scripts and fails if `package.json` has a `build` or `prepare` script, so the workflow in `.github/workflows/release.yml` tests and builds `master`, then commits the bundle with a reduced `package.json` to `release`. Do not edit that branch by hand.
 
