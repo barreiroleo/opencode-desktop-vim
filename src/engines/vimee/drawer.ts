@@ -1,50 +1,41 @@
 import type { VimContext } from "@vimee/core"
 import type { Mode, Overlay } from "../../core/ports"
+import { YANK_FLASH_MS, YankFlash, type Schedule } from "../../core/yank-flash"
 import { render, type Span } from "./view"
 
-export const YANK_FLASH_MS = 250
-
-const defaultSchedule = (fn: () => void, ms: number) => {
-  const timer = setTimeout(fn, ms)
-  return () => clearTimeout(timer)
-}
+export { YANK_FLASH_MS }
 
 /** Draws the overlay for the engine's current state and owns the yank flash that fades out by itself. */
 export class Drawer {
-  private flash: { spans: readonly Span[]; cancel: () => void } | undefined
+  private readonly flash: YankFlash
   private lastText = ""
 
   constructor(
     private readonly overlay: Overlay,
     private readonly state: () => VimContext,
-    private readonly schedule: (fn: () => void, ms: number) => () => void = defaultSchedule,
-  ) {}
+    schedule?: Schedule,
+  ) {
+    this.flash = new YankFlash(() => this.redraw(this.lastText), schedule)
+  }
 
   redraw(text: string) {
     this.lastText = text
     const vim = this.state()
     const mode = vim.mode as Mode
-    if (mode !== "normal") this.cancelFlash()
-    render(this.overlay, { mode, text, cursor: vim.cursor, anchor: vim.visualAnchor, yank: this.flash?.spans })
+    if (mode !== "normal") this.flash.cancel()
+    render(this.overlay, { mode, text, cursor: vim.cursor, anchor: vim.visualAnchor, yank: this.flash.spans })
   }
 
   startFlash(spans: readonly Span[]) {
-    this.cancelFlash()
-    this.flash = { spans, cancel: this.schedule(() => this.endFlash(), YANK_FLASH_MS) }
+    this.flash.start(spans)
   }
 
   cancelFlash() {
-    this.flash?.cancel()
-    this.flash = undefined
+    this.flash.cancel()
   }
 
   clear() {
-    this.cancelFlash()
+    this.flash.cancel()
     this.overlay.clear()
-  }
-
-  private endFlash() {
-    this.flash = undefined
-    this.redraw(this.lastText)
   }
 }

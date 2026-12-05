@@ -2,7 +2,7 @@ import type { Mode, Overlay, Span } from "../../core/ports"
 import type { CmSession } from "./session"
 
 /** The selected spans of a visual mode. A block has one span per line. */
-function selectionSpans(session: CmSession, mode: Mode): Span[] {
+export function selectionSpans(session: CmSession, mode: Mode): Span[] {
   const { cm } = session
   const text = cm.text
   const spans = cm.ranges
@@ -14,9 +14,10 @@ function selectionSpans(session: CmSession, mode: Mode): Span[] {
 }
 
 /** Redraws everything the overlay shows. The host selection stays collapsed, so selection is an overlay only. */
-export function drawOverlay(overlay: Overlay, session: CmSession) {
+export function drawOverlay(overlay: Overlay, session: CmSession, yank?: readonly Span[]) {
   const mode = session.mode()
   overlay.clear()
+  if (yank && mode === "normal") overlay.highlight("yank", yank)
   const spans = mode.startsWith("visual") ? selectionSpans(session, mode) : []
   if (spans.length) overlay.highlight("visual", spans)
   overlay.caret(mode, session.hostCursor(session.cm.text))

@@ -4,6 +4,8 @@ import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
 import { InsertTyping } from "./insert-typing"
 import { swallowsAlt, vimName } from "./keys"
+import type { Schedule } from "../../core/yank-flash"
+import { CmYankFlash } from "./yank-flash"
 import { drawOverlay } from "./overlay-draw"
 import { PutFlow } from "./put-flow"
 import { quoteAlias } from "./quote-alias"
@@ -15,6 +17,8 @@ export interface CmVimDeps {
   defaultMode?: Mode
   /** Messages the core would show in its status bar, such as search misses and ex errors. */
   onMessage?: (message: string) => void
+  /** Times the yank flash. Defaults to setTimeout. */
+  schedule?: Schedule
 }
 
 /** The core implements all of them. `z` commands only scroll and fold, which a prompt does not have. */
@@ -31,9 +35,11 @@ export class CmVimEngine implements VimEngine {
   private readonly puts: PutFlow
   private readonly recall = new HistoryRecall()
   private readonly dialogs: DialogHost
+  private readonly yankFlash: CmYankFlash
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
+    this.yankFlash = new CmYankFlash(() => this.redraw(), deps.schedule)
     this.dialogs = new DialogHost({ operate: (fn) => this.operate(fn), notify: (message) => deps.onMessage?.(message) })
     this.puts = new PutFlow(deps.clipboard, {
       useClipboard: (text, linewise) => this.session.Vim.getRegisterController().unnamedRegister.setText(text, linewise),
@@ -56,6 +62,7 @@ export class CmVimEngine implements VimEngine {
       this.deps.defaultMode ?? "insert",
     )
     this.bridge.hook(session.Vim)
+    this.yankFlash.hook(session.Vim)
     return session
   }
 
@@ -96,6 +103,7 @@ export class CmVimEngine implements VimEngine {
   suspend(): void {
     this.dialogs.cancel()
     this.puts.cancel()
+    this.yankFlash.flash.cancel()
     const s = this.session
     if (s.vim.insertMode) return
     s.operate(() => {
@@ -108,6 +116,7 @@ export class CmVimEngine implements VimEngine {
   reset(): void {
     this.dialogs.cancel()
     this.puts.cancel()
+    this.yankFlash.flash.cancel()
     this.typing.clear()
     this.recall.clear()
     this.bridge.reset()
@@ -188,6 +197,7 @@ export class CmVimEngine implements VimEngine {
 
   // ---- running a key through the core ----
   private run(name: string, host: HostEditor) {
+    this.yankFlash.before(this.session)
     this.session.key(name)
     this.commit(host)
   }
@@ -202,10 +212,12 @@ export class CmVimEngine implements VimEngine {
     const { edit, before } = this.session.applyTo(host)
     this.bridge.flush(host)
     this.typing.track(this.session, edit ? before : undefined)
+    this.yankFlash.after(this.session)
     this.redraw()
   }
 
   private redraw() {
-    drawOverlay(this.deps.overlay, this.session)
+    if (this.session.mode() !== "normal") this.yankFlash.flash.cancel()
+    drawOverlay(this.deps.overlay, this.session, this.yankFlash.flash.spans)
   }
 }

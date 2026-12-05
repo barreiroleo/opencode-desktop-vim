@@ -9,10 +9,6 @@ export const KNOWN_FAILURES: Record<EngineId, ReadonlySet<string>> = {
   vimee: new Set(AUDIT_KNOWN_FAILURES.vimee),
   cmvim: new Set([
     ...AUDIT_KNOWN_FAILURES.cmvim,
-    // The engine does not flash yanked text yet.
-    "flashes the yanked text until the timer fires",
-    "yanks to the clipboard, flashes the block and returns to normal",
-
     // Visual block differs from Neovim in the core: short lines are not clipped, padded by A or skipped by I.
     "clips the highlight to short lines",
     "skips short lines for I and pads them for A",

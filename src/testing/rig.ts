@@ -48,7 +48,7 @@ function createVimee({ clipboard, overlay, defaultMode }: Fakes): VimEngine {
 
 const ENGINES: Record<EngineId, (fakes: Fakes) => VimEngine> = {
   vimee: createVimee,
-  cmvim: ({ clipboard, overlay, defaultMode }) => new CmVimEngine({ clipboard, overlay, defaultMode }),
+  cmvim: ({ clipboard, overlay, defaultMode }) => new CmVimEngine({ clipboard, overlay, defaultMode, schedule: () => () => {} }),
 }
 
 /** An engine over an in-memory host, typed into like a browser would. */
