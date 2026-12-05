@@ -9,21 +9,28 @@ import { DomOverlay } from "./ui/overlay-dom"
 import { StatusLine, type StatusView } from "./core/status"
 import { pillLabel, pillTone } from "./ui/mode-pill"
 import css from "./ui/styles.css?inline"
+import barCss from "./ui/command-line/styles.css?inline"
+import { CommandLineBar } from "./ui/command-line/bar-dom"
+import { barView } from "./ui/command-line/bar-view"
 import { declarations } from "./declarations"
 
 export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const config = readConfig(ctx.options)
-  const [view, setView] = createSignal<StatusView>({ mode: config.defaultMode, keys: "", message: "", oneShot: false })
+  const [view, setView] = createSignal<StatusView>({ mode: config.defaultMode, keys: "", message: "", oneShot: false, commandLine: undefined })
   const status = new StatusLine(config.defaultMode, setView)
   const overlay = new DomOverlay()
+  const bar = new CommandLineBar(window, () => ctx.appearance.font("mono"))
   const clipboard = createClipboard(ctx)
   const inner = createEngine(config.engine, { clipboard, overlay, defaultMode: config.defaultMode, onMessage: (text) => status.message(text) })
   const engine = new GuardedEngine({ inner, clipboard, feedback: status })
-  const controller = new VimController({ engine, overlay, onMode: (mode) => status.setMode(mode) })
+  // The bar anchors to the same editor as the block caret.
+  const binding = { attach: (editor: HTMLElement | undefined) => (overlay.attach(editor), bar.attach(editor)) }
+  const controller = new VimController({ engine, overlay: binding, onMode: (mode) => status.setMode(mode) })
   const enabled = () => ctx.stores.prefs.value.enabled
 
   controller.start()
-  ctx.add(Style, css)
+  ctx.add(Style, css + barCss)
+  createEffect(() => bar.render(enabled() ? barView(view()) : undefined))
   createEffect(() => (enabled() ? controller.enable() : controller.disable()))
   createEffect(on(() => ctx.sessions.current(), () => controller.reset(), { defer: true }))
 
@@ -53,5 +60,6 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
     controller.dispose()
     status.dispose()
     overlay.dispose()
+    bar.dispose()
   }
 }

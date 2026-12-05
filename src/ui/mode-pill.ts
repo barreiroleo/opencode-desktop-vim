@@ -13,12 +13,10 @@ const LABELS: Record<Mode, string> = {
 /** The mode as Vim's mode line writes it. */
 export const modeLabel = (mode: Mode) => `-- ${LABELS[mode]} --`
 
-/** A message replaces the mode, as in Vim. Otherwise the mode, then the keys waiting for more (showcmd). */
-export function pillLabel({ mode, keys, message, oneShot }: StatusView): string {
-  if (message) return message
+/** The mode, then the keys waiting for more (showcmd). Messages and the command line have their own bar. */
+export function pillLabel({ mode, keys, oneShot }: StatusView): string {
   const label = oneShot ? "-- (insert) --" : modeLabel(mode)
   return keys ? `${label} ${keys}` : label
 }
 
-export const pillTone = ({ mode, message }: StatusView): ComposerPillTone =>
-  message ? "danger" : mode === "insert" ? "success" : "warning"
+export const pillTone = ({ mode }: StatusView): ComposerPillTone => (mode === "insert" ? "success" : "warning")

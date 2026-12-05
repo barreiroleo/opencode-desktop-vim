@@ -1,4 +1,4 @@
-import type { Mode } from "./ports"
+import type { CommandLineView, Mode } from "./ports"
 
 /** What the user is told besides the mode. */
 export interface Feedback {
@@ -8,6 +8,8 @@ export interface Feedback {
   keys(text: string): void
   /** Insert mode is suspended for one normal command (Ctrl-O). */
   oneShot(active: boolean): void
+  /** The command line being typed, or undefined once it is closed. */
+  commandLine(view: CommandLineView | undefined): void
 }
 
 export interface StatusView {
@@ -15,9 +17,13 @@ export interface StatusView {
   keys: string
   message: string
   oneShot: boolean
+  commandLine: CommandLineView | undefined
 }
 
-export const MESSAGE_MS = 1500
+export const MESSAGE_MS = 2000
+
+const sameLine = (a: CommandLineView | undefined, b: CommandLineView | undefined) =>
+  a === b || (!!a && !!b && a.prefix === b.prefix && a.value === b.value && a.cursor === b.cursor)
 
 const defaultSchedule = (fn: () => void, ms: number) => {
   const timer = setTimeout(fn, ms)
@@ -35,7 +41,7 @@ export class StatusLine implements Feedback {
     private readonly onChange: (view: StatusView) => void,
     private readonly schedule: (fn: () => void, ms: number) => () => void = defaultSchedule,
   ) {
-    this.view = { mode, keys: "", message: "", oneShot: false }
+    this.view = { mode, keys: "", message: "", oneShot: false, commandLine: undefined }
   }
 
   get current(): StatusView {
@@ -54,6 +60,13 @@ export class StatusLine implements Feedback {
     this.update({ oneShot: active })
   }
 
+  /** Opening a command line clears the message line, as in Vim. */
+  commandLine(view: CommandLineView | undefined) {
+    if (sameLine(view, this.view.commandLine)) return
+    if (view) this.dropMessage()
+    this.update({ commandLine: view })
+  }
+
   message(text: string) {
     this.cancelMessage?.()
     this.update({ message: text })
@@ -62,6 +75,12 @@ export class StatusLine implements Feedback {
 
   dispose() {
     this.cancelMessage?.()
+  }
+
+  private dropMessage() {
+    this.cancelMessage?.()
+    this.cancelMessage = undefined
+    this.update({ message: "" })
   }
 
   private update(change: Partial<StatusView>) {

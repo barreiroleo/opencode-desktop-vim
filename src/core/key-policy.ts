@@ -13,6 +13,8 @@ export interface KeyInput {
   enabled: boolean
   mode: Mode
   enginePending: boolean
+  /** The engine runs a command line (`:`, `/`, `?`), which edits with Ctrl chords of its own. */
+  commandLine: boolean
   popoverOpen: boolean
 }
 
@@ -55,10 +57,10 @@ function verticalMotion({ key, ctrl, alt, meta }: Key): "j" | "k" | undefined {
  * Whether the key is one the app or the browser keeps. Alt that produced a character is not, outside insert mode,
  * because the engine swallows it and so no text is typed. Alt chords without a character (Alt+ArrowLeft) pass.
  */
-function isHostChord({ key, mode, enginePending }: KeyInput): boolean {
+function isHostChord({ key, mode, enginePending, commandLine }: KeyInput): boolean {
   if (key.meta) return true
   if (key.alt) return key.ctrl || mode === "insert" || !isPrintable(key.key)
-  if (key.ctrl) return !isCtrlChordForEngine(key, mode)
+  if (key.ctrl) return !commandLine && !isCtrlChordForEngine(key, mode)
   if (key.key === "Tab") return key.shift || mode === "insert"
   return mode === "normal" && !enginePending && ARROWS.has(key.key)
 }

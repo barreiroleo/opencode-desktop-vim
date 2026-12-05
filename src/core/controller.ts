@@ -193,6 +193,7 @@ export class VimController {
       enabled: this.enabled,
       mode: engine.mode(),
       enginePending: engine.pending(),
+      commandLine: engine.commandLine?.() !== undefined,
       popoverOpen: host.status().popoverOpen,
     })
     if (route.kind === "dispatch") {

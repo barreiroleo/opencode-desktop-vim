@@ -21,13 +21,36 @@ describe("StatusLine", () => {
     expect(views.map((view) => view.keys)).toEqual(["2d"])
   })
 
-  it("clears a message after 1.5 seconds", () => {
+  it("clears a message after 2 seconds", () => {
     const { status, timers } = make()
     status.message("Already at oldest change")
     expect(status.current.message).toBe("Already at oldest change")
     expect(timers[0]!.ms).toBe(MESSAGE_MS)
     timers[0]!.fn()
     expect(status.current.message).toBe("")
+  })
+
+  it("publishes the command line, and opening one clears the message", () => {
+    const { status, timers } = make()
+    status.message("Pattern not found: x")
+    status.commandLine({ prefix: ":", value: "s", cursor: 1 })
+    expect(status.current).toMatchObject({ message: "", commandLine: { prefix: ":", value: "s", cursor: 1 } })
+    expect(timers[0]!.cancelled).toBe(true)
+  })
+
+  it("keeps a message that arrives as the command line closes", () => {
+    const { status } = make()
+    status.commandLine({ prefix: ":", value: "nosuch", cursor: 6 })
+    status.message("Not an editor command: nosuch")
+    status.commandLine(undefined)
+    expect(status.current).toMatchObject({ message: "Not an editor command: nosuch", commandLine: undefined })
+  })
+
+  it("publishes an unchanged command line once", () => {
+    const { status, views } = make()
+    status.commandLine({ prefix: "/", value: "a", cursor: 1 })
+    status.commandLine({ prefix: "/", value: "a", cursor: 1 })
+    expect(views).toHaveLength(1)
   })
 
   it("restarts the timer for a newer message", () => {

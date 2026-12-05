@@ -29,19 +29,20 @@ describe("the guard in front of the cmvim engine", () => {
     expect(rig.messages).toEqual(["Not supported: zz"])
   })
 
-  it("shows the command line as the pending keys and ends it with Esc", async () => {
+  it("shows the command line and ends it with Esc", async () => {
     const rig = await run("foo", ":s/f")
-    expect(rig.keys.at(-1)).toBe(":s/f")
+    expect(rig.lines.at(-1)).toEqual({ prefix: ":", value: "s/f", cursor: 3 })
+    expect(rig.keys.at(-1)).toBe("")
     expect(rig.guard.pending()).toBe(true)
     await rig.press("<Esc>")
-    expect(rig.keys.at(-1)).toBe("")
+    expect(rig.lines.at(-1)).toBeUndefined()
     expect(rig.guard.pending()).toBe(false)
     expect(rig.passed).toEqual([])
   })
 
   it("types every key into the command line, even scroll chords and z", async () => {
     const rig = await run("foo", "/zebra<C-u>fo")
-    expect(rig.keys.at(-1)).toBe("/fo")
+    expect(rig.lines.at(-1)).toEqual({ prefix: "/", value: "fo", cursor: 2 })
     await rig.press("<CR>x")
     expect(rig.host.real).toBe("oo")
   })

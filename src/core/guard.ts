@@ -31,7 +31,7 @@ const isCommandKey = (key: Key) => COMMAND_NAMES.has(key.key) || [...key.key].le
 export const OLDEST_CHANGE = "Already at oldest change"
 export const NEWEST_CHANGE = "Already at newest change"
 
-const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined }
+const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined, commandLine: () => undefined }
 const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
 
 /**
@@ -85,17 +85,12 @@ export class GuardedEngine implements VimEngine {
   /** The command line being swallowed or run by the engine, for display. */
   commandLine(): CommandLineView | undefined {
     const swallowed = this.filter.commandLine
-    if (swallowed) return { prefix: swallowed.slice(0, 1), value: swallowed.slice(1) }
+    if (swallowed) return { prefix: swallowed.slice(0, 1), value: swallowed.slice(1), cursor: swallowed.length - 1 }
     return this.inner.commandLine?.()
   }
 
   private can(feature: Feature): boolean {
     return this.inner.supports?.(feature) ?? false
-  }
-
-  private commandLineText(): string {
-    const line = this.commandLine()
-    return line ? line.prefix + line.value : ""
   }
 
   handleKey(raw: Key, host: HostEditor): { consumed: boolean } {
@@ -126,6 +121,7 @@ export class GuardedEngine implements VimEngine {
     this.oneShot.cancel()
     this.showcmd.clear()
     this.feedback.keys("")
+    this.feedback.commandLine(undefined)
     this.feedback.oneShot(false)
   }
 
@@ -158,7 +154,9 @@ export class GuardedEngine implements VimEngine {
     else this.undos.afterCommand(before, host.snapshot(), this.inner.mode() === "insert")
     this.showcmd.add(key)
     if (!this.pending()) this.showcmd.clear()
-    this.feedback.keys(this.commandLineText() || this.showcmd.text())
+    const line = this.commandLine()
+    this.feedback.commandLine(line)
+    this.feedback.keys(line ? "" : this.showcmd.text())
     return result
   }
 

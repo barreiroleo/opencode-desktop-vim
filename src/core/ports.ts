@@ -67,10 +67,11 @@ export type Feature =
   /** `g` commands other than `gg`, including the operators `gU`, `gu`, `g~`. */
   | "gCommands"
 
-/** A command line the engine is running: `:`, `/` or `?`, and what was typed after it. */
+/** A command line the engine is running: `:`, `/` or `?`, what was typed after it, and the caret as an offset into it. */
 export interface CommandLineView {
   prefix: string
   value: string
+  cursor: number
 }
 
 export interface VimEngine {

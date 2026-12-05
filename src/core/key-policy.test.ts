@@ -19,6 +19,7 @@ const input = (key: Key, over: Partial<KeyInput> = {}): KeyInput => ({
   enabled: true,
   mode: "normal",
   enginePending: false,
+  commandLine: false,
   popoverOpen: false,
   ...over,
 })
@@ -60,6 +61,9 @@ describe("routeKey", () => {
     ["Tab in normal goes to the engine", input(press("Tab")), ENGINE],
     ["arrows pass in normal when idle", input(press("ArrowLeft")), PASS],
     ["arrows go to the engine while pending", input(press("ArrowLeft"), { enginePending: true }), ENGINE],
+    ["Ctrl chords go to a command line", input(press("w", { ctrl: true }), { enginePending: true, commandLine: true }), ENGINE],
+    ["Ctrl chords go to the app without a command line", input(press("w", { ctrl: true }), { enginePending: true }), PASS],
+    ["Cmd chords still go to the app in a command line", input(press("w", { meta: true }), { commandLine: true }), PASS],
     ["arrows go to the engine in visual", input(press("ArrowLeft"), { mode: "visual" }), ENGINE],
   ])("%s", (_name, given, expected) => {
     expect(routeKey(given)).toEqual(expected)

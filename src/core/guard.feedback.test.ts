@@ -15,12 +15,16 @@ describe("pending keys", () => {
     expect(rig.keys.at(-1)).toBe("")
   })
 
-  it("shows a swallowed command line", async () => {
+  it("shows a swallowed command line, and closes it with Backspace on an empty one", async () => {
     const rig = createGuardRig("foo", { cursor: 0 })
     await rig.press(":s/a")
-    expect(rig.keys.at(-1)).toBe(":s/a")
-    await rig.press("<CR>")
+    expect(rig.lines.at(-1)).toEqual({ prefix: ":", value: "s/a", cursor: 3 })
     expect(rig.keys.at(-1)).toBe("")
+    await rig.press("<CR>")
+    expect(rig.lines.at(-1)).toBeUndefined()
+    await rig.press(":a<BS><BS>")
+    expect(rig.lines.at(-1)).toBeUndefined()
+    expect(rig.guard.pending()).toBe(false)
   })
 
   it("shows Ctrl-R in insert mode until its register is typed", async () => {

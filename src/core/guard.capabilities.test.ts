@@ -71,18 +71,20 @@ describe("a command line the engine runs", () => {
     const guard = new GuardedEngine({ inner })
     const host = new FakeHost("foo")
     guard.handleKey(parseKeys(":")[0]!, host)
-    inner.line = { prefix: ":", value: "" }
+    inner.line = { prefix: ":", value: "", cursor: 0 }
     for (const key of parseKeys("z<C-u>g")) guard.handleKey(key, host)
     expect(inner.keys.join("")).toBe(":zug")
   })
 
-  it("is shown as the pending keys", () => {
-    const shown: string[] = []
+  it("is reported to the feedback instead of the pending keys", () => {
+    const keys: string[] = []
+    const lines: unknown[] = []
     const inner = new RecordingEngine(["commandLine"])
-    const guard = new GuardedEngine({ inner, feedback: { message: () => {}, keys: (text) => shown.push(text), oneShot: () => {} } })
-    inner.line = { prefix: ":", value: "s/a" }
+    const feedback = { message: () => {}, keys: (text: string) => keys.push(text), oneShot: () => {}, commandLine: (view: unknown) => lines.push(view) }
+    const guard = new GuardedEngine({ inner, feedback })
+    inner.line = { prefix: ":", value: "s/a", cursor: 2 }
     guard.handleKey(parseKeys("x")[0]!, new FakeHost("foo"))
-    expect(shown.at(-1)).toBe(":s/a")
-    expect(guard.commandLine()).toEqual({ prefix: ":", value: "s/a" })
+    expect(keys.at(-1)).toBe("")
+    expect(lines.at(-1)).toEqual({ prefix: ":", value: "s/a", cursor: 2 })
   })
 })
