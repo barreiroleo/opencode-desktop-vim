@@ -39,8 +39,9 @@ GUI plugins do not load in the web UI. Bundles reach the windows only through El
 - Ctrl+J is bound to `bottom.toggle` (`mod+j`), and Ctrl+V pastes natively. The engine consumes both in the capture phase, so the app never sees them.
 - The suggestion popover is open while `[data-component="composer-suggestions"]` exists. The editor has no aria state in 2.4.3.
 - The history popover adds `[data-history-preview]` and moves focus to `input[role="combobox"][aria-label="Prompt history"]`.
-- `ComposerPill` renders only inside a session, not on the new-session screen.
-- The pills sit in `[data-component="session-plugin-pills"]`, in an absolute lane of `session-composer-dock` that ends 10px above `[data-component="composer"]`. 2.4.3 has no slot near the composer, so the command-line bar is a fixed element placed in that row by measuring both.
+- `ComposerPill` renders only inside a session, above the composer, and the host has no slot near the composer (`window.bottom` is a window-wide strip). Only 12px of the window show below the composer.
+- The toolbar row is `[data-slot="composer-controls"]` (a scrolling row of the agent, model and variant controls) followed by `[data-slot="composer-actions"]` (send). The variant control keeps its box while it looks hidden.
+- The status line is a fixed element over the free room of that row, measured from those elements. It works on the new-session screen too, which has the same composer.
 
 ## Clipboard
 

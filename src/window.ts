@@ -1,4 +1,4 @@
-import { Command, ComposerPill, Style, type Plugin } from "@opencode/plugin/gui"
+import { Command, Style, type Plugin } from "@opencode/plugin/gui"
 import { createEffect, createSignal, on } from "solid-js"
 import { createClipboard } from "./clipboard/window"
 import { readConfig } from "./config"
@@ -7,11 +7,10 @@ import { GuardedEngine } from "./core/guard"
 import { createEngine } from "./engines/create"
 import { DomOverlay } from "./ui/overlay-dom"
 import { StatusLine, type StatusView } from "./core/status"
-import { pillLabel, pillTone } from "./ui/mode-pill"
 import css from "./ui/styles.css?inline"
-import barCss from "./ui/command-line/styles.css?inline"
-import { CommandLineBar } from "./ui/command-line/bar-dom"
-import { barView } from "./ui/command-line/bar-view"
+import statusCss from "./ui/status-line/styles.css?inline"
+import { StatusBar } from "./ui/status-line/status-dom"
+import { statusView } from "./ui/status-line/status-view"
 import { declarations } from "./declarations"
 
 export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
@@ -19,7 +18,7 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const [view, setView] = createSignal<StatusView>({ mode: config.defaultMode, keys: "", message: "", oneShot: false, commandLine: undefined })
   const status = new StatusLine(config.defaultMode, setView)
   const overlay = new DomOverlay()
-  const bar = new CommandLineBar(window, () => ctx.appearance.font("mono"))
+  const bar = new StatusBar(window, () => ctx.appearance.font("mono"))
   const clipboard = createClipboard(ctx)
   const inner = createEngine({ clipboard, overlay, defaultMode: config.defaultMode, onMessage: (text) => status.message(text) })
   const engine = new GuardedEngine({ inner, clipboard, feedback: status })
@@ -29,8 +28,8 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const enabled = () => ctx.stores.prefs.value.enabled
 
   controller.start()
-  ctx.add(Style, css + barCss)
-  createEffect(() => bar.render(enabled() ? barView(view()) : undefined))
+  ctx.add(Style, css + statusCss)
+  createEffect(() => bar.render(enabled() ? statusView(view(), config.modeIndicator !== "none") : undefined))
   createEffect(() => (enabled() ? controller.enable() : controller.disable()))
   createEffect(on(() => ctx.sessions.current(), () => controller.reset(), { defer: true }))
 
@@ -45,14 +44,6 @@ export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
       const next = !enabled()
       ctx.stores.prefs.set({ enabled: next })
       ctx.toast.show({ title: next ? "Vim mode enabled" : "Vim mode disabled" })
-    },
-  })
-
-  ctx.add(ComposerPill, {
-    id: "mode",
-    show: () => {
-      if (!enabled() || config.modeIndicator === "none") return undefined
-      return { label: pillLabel(view()), tone: pillTone(view()), title: "Vim mode" }
     },
   })
 
