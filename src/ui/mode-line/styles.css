@@ -1,0 +1,51 @@
+/* One colour per mode, from the app's own tokens. */
+.vim-stripe,
+.vim-mode {
+  --vim-tone: var(--icon-weak-base, currentColor);
+}
+
+.vim-stripe[data-tone="insert"],
+.vim-mode[data-tone="insert"] {
+  --vim-tone: var(--icon-success-base, green);
+}
+
+.vim-stripe[data-tone="normal"],
+.vim-mode[data-tone="normal"] {
+  --vim-tone: var(--icon-warning-base, orange);
+}
+
+.vim-stripe[data-tone="visual"],
+.vim-mode[data-tone="visual"] {
+  --vim-tone: var(--icon-info-base, dodgerblue);
+}
+
+.vim-stripe[data-tone="command"],
+.vim-mode[data-tone="command"] {
+  --vim-tone: var(--icon-interactive-base, rebeccapurple);
+}
+
+.vim-stripe,
+.vim-mode {
+  position: fixed;
+  z-index: 1;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.vim-stripe[hidden],
+.vim-mode[hidden] {
+  display: none;
+}
+
+/* An inset shadow follows the composer's rounded corners, like a left border would. */
+.vim-stripe {
+  box-shadow: inset 3px 0 0 var(--vim-tone);
+}
+
+.vim-mode {
+  display: flex;
+  align-items: center;
+  white-space: pre;
+  font-size: 12px;
+  color: var(--text-weak, currentColor);
+}

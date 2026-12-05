@@ -1,0 +1,35 @@
+import type { Mode } from "../../core/ports"
+import type { StatusView } from "../../core/status"
+
+const LABELS: Record<Mode, string> = {
+  insert: "INSERT",
+  normal: "NORMAL",
+  visual: "VISUAL",
+  "visual-line": "VISUAL LINE",
+  "visual-block": "VISUAL BLOCK",
+}
+
+/** What colours the stripe. The command line has its own, over whatever mode it was opened from. */
+export type Tone = "insert" | "normal" | "visual" | "command"
+
+export interface ModeView {
+  tone: Tone
+  text: string
+}
+
+/** The mode as Vim's mode line writes it. */
+export const modeLabel = (mode: Mode) => `-- ${LABELS[mode]} --`
+
+/** The mode, then the keys waiting for more (showcmd). Insert is suspended during Ctrl-O. */
+export function modeText({ mode, keys, oneShot }: Pick<StatusView, "mode" | "keys" | "oneShot">): string {
+  const label = oneShot ? "-- (insert) --" : modeLabel(mode)
+  return keys ? `${label} ${keys}` : label
+}
+
+function toneOf({ mode, oneShot, commandLine }: StatusView): Tone {
+  if (commandLine) return "command"
+  if (oneShot) return "normal"
+  return mode === "insert" || mode === "normal" ? mode : "visual"
+}
+
+export const modeView = (view: StatusView): ModeView => ({ tone: toneOf(view), text: modeText(view) })

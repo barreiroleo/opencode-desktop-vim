@@ -39,9 +39,10 @@ GUI plugins do not load in the web UI. Bundles reach the windows only through El
 - Ctrl+J is bound to `bottom.toggle` (`mod+j`), and Ctrl+V pastes natively. The engine consumes both in the capture phase, so the app never sees them.
 - The suggestion popover is open while `[data-component="composer-suggestions"]` exists. The editor has no aria state in 2.4.3.
 - The history popover adds `[data-history-preview]` and moves focus to `input[role="combobox"][aria-label="Prompt history"]`.
-- `ComposerPill` renders only inside a session, above the composer, and the host has no slot near the composer (`window.bottom` is a window-wide strip). Only 12px of the window show below the composer.
-- The toolbar row is `[data-slot="composer-controls"]` (a scrolling row of the agent, model and variant controls) followed by `[data-slot="composer-actions"]` (send). The variant control keeps its box while it looks hidden.
-- The status line is a fixed element over the free room of that row, measured from those elements. It works on the new-session screen too, which has the same composer.
+- `ComposerPill` renders only inside a session, and the host has no slot near the composer. Only 12px of the window show below the composer.
+- The toolbar row is `[data-slot="composer-controls"]` (a scrolling row of the agent, model and variant controls) followed by `[data-slot="composer-actions"]` (send).
+- The variant control is `opacity: 0` until the composer is hovered or the control is focused, but keeps its box. Any overlay in the toolbar has to skip invisible controls and react to hover.
+- The mode text and stripe and the command-line bar are fixed elements measured from the composer, so they work on the new-session screen too, which has the same composer. The stripe is an inset shadow over the composer rect with its border radius.
 
 ## Clipboard
 
