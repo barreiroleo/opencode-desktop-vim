@@ -26,6 +26,10 @@ const CASES: Array<[string, string]> = [
   ["a\nb\n\nc\nd\n\n\ne", "d2}"],
   ["  abc def  ", "dg_"],
   ["a  \nbc  \n d ", "2g_x"],
+  // `a"` takes the white space after the string, or before it when nothing follows.
+  ['x "q u" y', 'fqda"'],
+  ['x "q u"', 'fqda"'],
+  ['x "q u" y', 'fqva"d'],
   // The caret after :d and :s.
   ["a\nb\n  c", "<Esc>:2d<CR>"],
   ["foo\n  bar foo\nbaz", "<Esc>:1,2s/foo/x/<CR>"],

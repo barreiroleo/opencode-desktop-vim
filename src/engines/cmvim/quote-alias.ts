@@ -18,6 +18,7 @@ function enclosing(text: string, quote: string, ch: number): number | undefined 
 export function quoteAlias(session: CmSession, name: string): string {
   const input = session.vim.inputState
   const after = input.keyBuffer.at(-1)
+  session.flags.plainQuote = false
   if (name !== "q" || (after !== "i" && after !== "a") || !(input.operator || session.vim.visualMode)) return name
   const { line, ch } = session.cm.getCursor()
   const text = session.cm.getLine(line)
@@ -25,5 +26,7 @@ export function quoteAlias(session: CmSession, name: string): string {
     const size = enclosing(text, quote, ch)
     return size === undefined ? [] : [{ quote, size }]
   })
-  return sizes.sort((a, b) => a.size - b.size)[0]?.quote ?? name
+  const nearest = sizes.sort((a, b) => a.size - b.size)[0]?.quote
+  session.flags.plainQuote = nearest !== undefined
+  return nearest ?? name
 }

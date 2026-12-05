@@ -1,5 +1,6 @@
 import type { Vim } from "@replit/codemirror-vim-core"
 import { Pos } from "./pos"
+import { quoteMotion } from "./quote-object"
 import type { CmShim } from "./shim"
 
 const isEmpty = (cm: CmShim, line: number) => !cm.getLine(line)
@@ -32,8 +33,26 @@ function nextParagraph(cm: CmShim, head: Pos, args: { repeat?: number; linewise?
   return new Pos(end - 1, 0)
 }
 
+/** `a"`, `a'` and `a\`` after an operator, which take the white space like Neovim. In visual mode the core's own object is kept. */
+function defineQuoteObjects(Vim: Vim, flags: MotionFlags) {
+  for (const [name, quote] of [["Double", '"'], ["Single", "'"], ["Backtick", "`"]] as const) {
+    const line = (cm: unknown, head: Pos) => (cm as CmShim).getLine(head.line)
+    Vim.defineMotion(`aroundQuote${name}`, (cm, head) => quoteMotion(line(cm, head as Pos), head as Pos, quote, { spaces: !flags.plainQuote }))
+    Vim.defineMotion(`selectAroundQuote${name}`, (cm, head) => quoteMotion(line(cm, head as Pos), head as Pos, quote, { visual: true, spaces: !flags.plainQuote }))
+    Vim.mapCommand(`a${quote}`, "motion", `aroundQuote${name}`, {}, { context: "operatorPending" })
+    Vim.mapCommand(`a${quote}`, "motion", `selectAroundQuote${name}`, {}, { context: "visual" })
+  }
+}
+
+/** Set by the engine for the key it is about to run. */
+export interface MotionFlags {
+  /** `aq` is the plugin's nearest-quote object, which takes the quotes only. */
+  plainQuote: boolean
+}
+
 /** Motions Neovim has and the core lacks or runs differently. */
-export function defineMotions(Vim: Vim) {
+export function defineMotions(Vim: Vim, flags: MotionFlags) {
+  defineQuoteObjects(Vim, flags)
   Vim.defineMotion("moveToLastNonBlank", (cm, head, args) => lastNonBlank(cm as unknown as CmShim, head as Pos, args))
   Vim.mapCommand("g_", "motion", "moveToLastNonBlank", { inclusive: true }, {})
   Vim.defineMotion("moveToNextParagraph", (cm, head, args, _vim, input) => nextParagraph(cm as unknown as CmShim, head as Pos, args, input))

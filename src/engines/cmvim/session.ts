@@ -1,7 +1,7 @@
 import { initVim, type CM5EditorInterface, type Vim, type vimState } from "@replit/codemirror-vim-core"
 import { minimalEdit, type Replacement } from "../../core/diff"
 import type { HostEditor, Mode, Snapshot } from "../../core/ports"
-import { defineMotions } from "./motions"
+import { defineMotions, type MotionFlags } from "./motions"
 import { Pos } from "./pos"
 import { CmShim, type Range, type ShimHooks } from "./shim"
 import { CM } from "./statics"
@@ -27,6 +27,8 @@ export class CmSession {
   baseline = ""
   /** Where the host caret was left, to tell if the user moved it. */
   lastCursor = -1
+  /** What the engine tells the motions it overrides about the key it runs. */
+  readonly flags: MotionFlags = { plainQuote: false }
   /** The editor of the key being handled. The core reaches for it when it needs history. */
   host: HostEditor | undefined
 
@@ -35,7 +37,7 @@ export class CmSession {
     this.Vim.suppressErrorLogging = true
     this.cm = new CmShim(hooks)
     this.cm.state.vim = null
-    defineMotions(this.Vim)
+    defineMotions(this.Vim, this.flags)
     this.Vim.enterVimMode(this.api)
     if (defaultMode === "insert") this.key("i")
   }
