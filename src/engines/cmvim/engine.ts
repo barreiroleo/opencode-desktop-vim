@@ -11,6 +11,7 @@ import { CmYankFlash } from "./yank-flash"
 import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
 import { PutFlow } from "./put-flow"
+import { PasteCaret } from "./paste-caret"
 import { quoteAlias } from "./quote-alias"
 import { CmSession, clampNormal } from "./session"
 
@@ -41,6 +42,7 @@ export class CmVimEngine implements VimEngine {
   private readonly yankFlash: CmYankFlash
   private readonly yank: YankOperator
   private readonly block = new BlockPlan()
+  private readonly pasteCaret = new PasteCaret()
   private readonly eofDelete = new EofDelete()
 
   constructor(private readonly deps: CmVimDeps) {
@@ -209,7 +211,9 @@ export class CmVimEngine implements VimEngine {
     this.yankFlash.before()
     this.yank.before(this.session)
     this.block.before(this.session, name)
+    this.pasteCaret.before(this.session)
     this.session.key(name)
+    this.pasteCaret.settle(this.session, name === ".")
     this.eofDelete.settle(this.session)
     this.block.begin(this.session)
     this.commit(host)

@@ -8,8 +8,5 @@ import type { EngineId } from "./rig"
 export const KNOWN_FAILURES: Record<EngineId, ReadonlySet<string>> = {
   vimee: new Set(AUDIT_KNOWN_FAILURES.vimee),
   cmvim: new Set([
-    ...AUDIT_KNOWN_FAILURES.cmvim,
-    // The core leaves the caret where it was after yib, not at the start of the yanked text.
-    '"call(a, b) end" f,yibP',
-  ]),
+    ...AUDIT_KNOWN_FAILURES.cmvim,  ]),
 }

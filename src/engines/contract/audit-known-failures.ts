@@ -56,7 +56,6 @@ export const AUDIT_KNOWN_FAILURES = {
   cmvim: [
     "? from inside a match: $?foo<CR>x",
     "ca\": fqca\"Z<Esc>",
-    "yiwP: wyiwP",
     "U: xxU",
     "V A: VjjAX<Esc>",
     "v$ d: v$d",
