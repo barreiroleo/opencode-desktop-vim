@@ -8,6 +8,7 @@ import { InsertTyping } from "./insert-typing"
 import { swallowsAlt, vimName } from "./keys"
 import type { Schedule } from "../../core/yank-flash"
 import { CmYankFlash } from "./yank-flash"
+import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
 import { PutFlow } from "./put-flow"
 import { quoteAlias } from "./quote-alias"
@@ -38,12 +39,14 @@ export class CmVimEngine implements VimEngine {
   private readonly recall = new HistoryRecall()
   private readonly dialogs: DialogHost
   private readonly yankFlash: CmYankFlash
+  private readonly yank: YankOperator
   private readonly block = new BlockPlan()
   private readonly eofDelete = new EofDelete()
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
     this.yankFlash = new CmYankFlash(() => this.redraw(), deps.schedule)
+    this.yank = new YankOperator((spans) => this.yankFlash.note(spans))
     this.dialogs = new DialogHost({ operate: (fn) => this.operate(fn), notify: (message) => deps.onMessage?.(message) })
     this.puts = new PutFlow(deps.clipboard, {
       useClipboard: (text, linewise) => this.session.Vim.getRegisterController().unnamedRegister.setText(text, linewise),
@@ -67,7 +70,7 @@ export class CmVimEngine implements VimEngine {
     )
     this.eofDelete.hook(session.Vim)
     this.bridge.hook(session.Vim)
-    this.yankFlash.hook(session.Vim)
+    this.yank.install(session.Vim)
     return session
   }
 
@@ -203,7 +206,8 @@ export class CmVimEngine implements VimEngine {
 
   // ---- running a key through the core ----
   private run(name: string, host: HostEditor) {
-    this.yankFlash.before(this.session)
+    this.yankFlash.before()
+    this.yank.before(this.session)
     this.block.before(this.session, name)
     this.session.key(name)
     this.eofDelete.settle(this.session)
@@ -221,7 +225,7 @@ export class CmVimEngine implements VimEngine {
     const { edit, before } = this.session.applyTo(host)
     this.bridge.flush(host)
     this.typing.track(this.session, edit ? before : undefined)
-    this.yankFlash.after(this.session)
+    this.yankFlash.after()
     this.redraw()
   }
 
