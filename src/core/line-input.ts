@@ -1,3 +1,4 @@
+import { graphemes } from "../hosts/codec"
 import type { Key } from "./ports"
 
 /** What a key did to the line. `empty` is Backspace on an empty line, which Vim answers by closing it. */
@@ -6,13 +7,24 @@ export type LineEdit = "edit" | "move" | "empty" | "none"
 const isWord = (ch: string) => /\w/.test(ch)
 const isSpace = (ch: string) => /\s/.test(ch)
 
+/** Offsets where a grapheme starts, plus the end. The caret only rests on these, so an emoji is never cut in two. */
+function boundaries(value: string): number[] {
+  const offsets = [0]
+  for (const part of graphemes(value)) offsets.push(offsets[offsets.length - 1]! + part.length)
+  return offsets
+}
+
+const before = (value: string, at: number) => boundaries(value).filter((offset) => offset < at).pop() ?? 0
+const after = (value: string, at: number) => boundaries(value).find((offset) => offset > at) ?? value.length
+
 /** Where the word before `cursor` starts, like Ctrl-W: spaces first, then a run of word or of other characters. */
 function wordStart(value: string, cursor: number): number {
+  const kind = (at: number) => value.slice(before(value, at), at)
   let at = cursor
-  while (at > 0 && isSpace(value[at - 1]!)) at--
+  while (at > 0 && isSpace(kind(at))) at = before(value, at)
   if (at === 0) return 0
-  const word = isWord(value[at - 1]!)
-  while (at > 0 && !isSpace(value[at - 1]!) && isWord(value[at - 1]!) === word) at--
+  const word = isWord(kind(at))
+  while (at > 0 && !isSpace(kind(at)) && isWord(kind(at)) === word) at = before(value, at)
   return at
 }
 
@@ -31,12 +43,12 @@ export class LineInput {
     if (key.alt || key.meta) return "none"
     if (key.ctrl) return this.chord(key.key.toLowerCase())
     if (key.key === "Backspace") return this.backspace()
-    if (key.key === "Delete") return this.splice(this.cursor, this.cursor + 1, "")
-    if (key.key === "ArrowLeft") return this.moveTo(this.cursor - 1)
-    if (key.key === "ArrowRight") return this.moveTo(this.cursor + 1)
+    if (key.key === "Delete") return this.splice(this.cursor, after(this.value, this.cursor), "")
+    if (key.key === "ArrowLeft") return this.moveTo(before(this.value, this.cursor))
+    if (key.key === "ArrowRight") return this.moveTo(after(this.value, this.cursor))
     if (key.key === "Home") return this.moveTo(0)
     if (key.key === "End") return this.moveTo(this.value.length)
-    return [...key.key].length === 1 ? this.splice(this.cursor, this.cursor, key.key) : "none"
+    return graphemes(key.key).length === 1 ? this.splice(this.cursor, this.cursor, key.key) : "none"
   }
 
   private chord(name: string): LineEdit {
@@ -50,7 +62,7 @@ export class LineInput {
 
   private backspace(): LineEdit {
     if (!this.value) return "empty"
-    return this.splice(this.cursor - 1, this.cursor, "")
+    return this.splice(before(this.value, this.cursor), this.cursor, "")
   }
 
   private moveTo(offset: number): LineEdit {

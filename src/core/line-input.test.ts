@@ -38,6 +38,17 @@ describe("LineInput", () => {
     expect(typed("<C-w>", "foo").input.value).toBe("")
   })
 
+  it("moves and deletes whole graphemes, never half an emoji", () => {
+    const family = "👨‍👩‍👧"
+    expect(typed("<BS>", "a😀").input.value).toBe("a")
+    expect(typed("<BS>", `a${family}`).input.value).toBe("a")
+    expect(typed("<Left><Left><Delete>", "a😀b").input.value).toBe("ab")
+    expect(typed("<Left><Left>", "😀b").input).toMatchObject({ cursor: 0 })
+    expect(typed("<Left><Right><Right>", "e\u0301x").input.cursor).toBe(3)
+    expect(typed("<C-w>", "ab 😀😀").input.value).toBe("ab ")
+    expect(typed("😀").input).toMatchObject({ value: "😀", cursor: 2 })
+  })
+
   it("ignores Alt, Meta and named keys it does not know", () => {
     expect(typed("<F5><Tab>", "a").input.value).toBe("a")
   })
