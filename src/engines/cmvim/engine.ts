@@ -1,8 +1,6 @@
 import { HistoryRecall } from "../../core/history-recall"
 import type { Clipboard, CommandLineView, Feature, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
-import { BlockPlan } from "./block-plan"
-import { ExCaret } from "./ex-caret"
-import { EofDelete } from "./eof-delete"
+import { Corrections } from "./corrections"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
 import { InsertTyping } from "./insert-typing"
@@ -12,7 +10,6 @@ import { CmYankFlash } from "./yank-flash"
 import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
 import { PutFlow } from "./put-flow"
-import { PasteCaret } from "./paste-caret"
 import { quoteAlias } from "./quote-alias"
 import { CmSession, clampNormal } from "./session"
 
@@ -42,10 +39,7 @@ export class CmVimEngine implements VimEngine {
   private readonly dialogs: DialogHost
   private readonly yankFlash: CmYankFlash
   private readonly yank: YankOperator
-  private readonly block = new BlockPlan()
-  private readonly pasteCaret = new PasteCaret()
-  private readonly eofDelete = new EofDelete()
-  private readonly exCaret = new ExCaret()
+  private readonly fixes = new Corrections()
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
@@ -54,7 +48,7 @@ export class CmVimEngine implements VimEngine {
     this.dialogs = new DialogHost({
       operate: (fn) => this.operate(fn),
       notify: (message) => deps.onMessage?.(message),
-      submitted: (prefix, value) => prefix === ":" && this.exCaret.settle(this.session, value),
+      submitted: (prefix, value) => prefix === ":" && this.fixes.exLine(this.session, value),
     })
     this.puts = new PutFlow(deps.clipboard, {
       useClipboard: (text, linewise) => this.session.Vim.getRegisterController().unnamedRegister.setText(text, linewise),
@@ -76,7 +70,7 @@ export class CmVimEngine implements VimEngine {
       },
       this.deps.defaultMode ?? "insert",
     )
-    this.eofDelete.hook(session.Vim)
+    this.fixes.install(session.Vim)
     this.bridge.hook(session.Vim)
     this.yank.install(session.Vim)
     return session
@@ -134,7 +128,7 @@ export class CmVimEngine implements VimEngine {
     this.puts.cancel()
     this.yankFlash.flash.cancel()
     this.typing.clear()
-    this.block.cancel()
+    this.fixes.block.cancel()
     this.recall.clear()
     this.bridge.reset()
     this.session = this.boot()
@@ -168,7 +162,7 @@ export class CmVimEngine implements VimEngine {
       return { consumed: true }
     }
     if (name !== "<Esc>") return this.typing.overwrite(this.session, key, host)
-    this.typing.leave(this.session, host, (entryText) => this.block.finish(this.session, host, entryText))
+    this.typing.leave(this.session, host, (entryText) => this.fixes.block.finish(this.session, host, entryText))
     this.bridge.flush(host)
     this.redraw()
     return { consumed: true }
@@ -223,11 +217,9 @@ export class CmVimEngine implements VimEngine {
   private run(name: string, host: HostEditor) {
     this.yankFlash.before()
     this.yank.before(this.session)
-    this.block.before(this.session, name)
-    this.pasteCaret.before(this.session)
+    this.fixes.before(this.session, name)
     this.session.key(name)
-    this.pasteCaret.settle(this.session, name === ".")
-    this.block.begin(this.session)
+    this.fixes.after(this.session, name)
     this.commit(host)
   }
 
@@ -238,7 +230,7 @@ export class CmVimEngine implements VimEngine {
   }
 
   private commit(host: HostEditor) {
-    this.eofDelete.settle(this.session)
+    this.fixes.beforeApply(this.session)
     const { edit, before } = this.session.applyTo(host)
     this.bridge.flush(host)
     this.typing.track(this.session, edit ? before : undefined)
