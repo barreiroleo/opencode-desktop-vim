@@ -31,10 +31,23 @@ export function toVimKey(key: Key): VimKey | undefined {
   return graphemes(key.key).length === 1 ? { name: key.key, ctrl: false } : undefined
 }
 
+const CTRL_CHORDS = new Set(["r", "j", "n", "p"])
+
 function ctrlKey(name: string): VimKey | undefined {
   if (name === "[") return { name: "Escape", ctrl: false }
-  return name.toLowerCase() === "r" ? { name: "r", ctrl: true } : undefined
+  const lower = name.toLowerCase()
+  return CTRL_CHORDS.has(lower) ? { name: lower, ctrl: true } : undefined
 }
+
+const VERTICAL_CHORDS: Record<string, string> = { j: "j", n: "j", p: "k" }
+
+/** Ctrl-J/N/P are `j`/`k` outside insert mode. */
+export function asMotion(key: VimKey): VimKey {
+  const motion = key.ctrl ? VERTICAL_CHORDS[key.name] : undefined
+  return motion ? { name: motion, ctrl: false } : key
+}
+
+export const isLineBreakChord = (key: VimKey) => key.ctrl && key.name === "j"
 
 export const isCommandLineKey = (name: string) => COMMAND_LINE.has(name)
 

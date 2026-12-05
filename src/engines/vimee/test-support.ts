@@ -44,6 +44,11 @@ export class FakeHost implements HostEditor {
     this.cursor += unit.length
   }
 
+  /** Native line break, like Shift+Enter. */
+  lineBreak() {
+    this.type("\n")
+  }
+
   /** Native Backspace. */
   backspace() {
     if (this.cursor === 0) return

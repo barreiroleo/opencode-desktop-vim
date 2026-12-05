@@ -83,6 +83,39 @@ describe("escape, enter and submit", () => {
   })
 })
 
+describe("Ctrl-J, Ctrl-N and Ctrl-P", () => {
+  it("Ctrl-J inserts a line break at the caret in insert mode and is consumed", async () => {
+    const rig = createRig("ab", { mode: "insert" })
+    rig.host.setCursor(1)
+    await rig.press("<C-j>")
+    expect(rig.host.real).toBe("a\nb")
+    expect(rig.passed).toEqual([])
+    expect(rig.engine.mode()).toBe("insert")
+  })
+
+  it("Ctrl-J line break is part of the typed text that Esc closes", async () => {
+    const rig = await run("ab", "A")
+    await rig.press("x<C-j>y<Esc>")
+    expect(rig.host.real).toBe("abx\ny")
+    await rig.press("u")
+    expect(rig.host.real).toBe("ab")
+  })
+
+  it("moves down like j in normal and visual modes", async () => {
+    expect(cursorOf(await run("one\ntwo\nthree", "<C-j>"))).toBe(4)
+    expect(cursorOf(await run("one\ntwo\nthree", "<C-n><C-n><C-p>"))).toBe(4)
+    const visual = await run("one\ntwo", "v<C-j>")
+    expect(visual.engine.mode()).toBe("visual")
+    expect(cursorOf(visual)).toBe(4)
+  })
+
+  it("Ctrl-J does not insert text in normal mode", async () => {
+    const rig = await run("one\ntwo", "<C-j>")
+    expect(rig.host.real).toBe("one\ntwo")
+    expect(rig.passed).toEqual([])
+  })
+})
+
 describe("prompt history", () => {
   it("browses with k and j on an empty prompt", async () => {
     const rig = createRig("")

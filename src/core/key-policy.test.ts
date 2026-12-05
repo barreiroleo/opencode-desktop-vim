@@ -38,6 +38,10 @@ describe("routeKey", () => {
     ["Ctrl-[ goes to the engine", input(press("[", { ctrl: true }), { mode: "insert" }), ENGINE],
     ["other Ctrl chords pass", input(press("c", { ctrl: true })), PASS],
     ["Ctrl chords pass in insert", input(press("a", { ctrl: true }), { mode: "insert" }), PASS],
+    ["Ctrl-J goes to the engine in insert", input(press("j", { ctrl: true }), { mode: "insert" }), ENGINE],
+    ["Ctrl-J goes to the engine in normal", input(press("j", { ctrl: true })), ENGINE],
+    ["Ctrl-N and Ctrl-P go to the engine in normal", input(press("n", { ctrl: true })), ENGINE],
+    ["Ctrl-N passes in insert", input(press("n", { ctrl: true }), { mode: "insert" }), PASS],
     ["Meta passes", input(press("k", { meta: true })), PASS],
     ["Alt+character goes to the engine in visual", input(press("ñ", { alt: true }), { mode: "visual" }), ENGINE],
     ["Alt+character goes to the engine in normal", input(press("{", { alt: true })), ENGINE],
@@ -66,6 +70,12 @@ describe("routeKey with the suggestion popover open", () => {
   it("moves the selection with j and k in normal mode", () => {
     expect(open(press("j"), "normal")).toEqual({ kind: "dispatch", command: "suggestion.next" })
     expect(open(press("k"), "normal")).toEqual({ kind: "dispatch", command: "suggestion.previous" })
+  })
+
+  it("moves the selection with Ctrl-J, Ctrl-N and Ctrl-P in normal mode", () => {
+    expect(open(press("j", { ctrl: true }), "normal")).toEqual({ kind: "dispatch", command: "suggestion.next" })
+    expect(open(press("n", { ctrl: true }), "normal")).toEqual({ kind: "dispatch", command: "suggestion.next" })
+    expect(open(press("p", { ctrl: true }), "normal")).toEqual({ kind: "dispatch", command: "suggestion.previous" })
   })
 
   it("leaves j and k to the engine when it is not idle normal mode", () => {

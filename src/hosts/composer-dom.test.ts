@@ -53,6 +53,11 @@ describe("ComposerDomEditor", () => {
     expect(isSynthetic(new KeyboardEvent("keydown"))).toBe(false)
   })
 
+  it("inserts a line break through the app's own Shift+Enter command", () => {
+    host.lineBreak()
+    expect(exec).toHaveBeenLastCalledWith("insertLineBreak")
+  })
+
   it("tracks composition and popover state", () => {
     expect(host.status()).toEqual({ composing: false, popoverOpen: false })
     editor.dispatchEvent(new Event("compositionstart"))

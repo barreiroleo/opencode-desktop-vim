@@ -8,7 +8,7 @@ import { HistoryRecall } from "./history-recall"
 import { Drawer, YANK_FLASH_MS } from "./drawer"
 import { leaveInsert, undoRedo, type Landed } from "./host-steps"
 import type { InsertEntry } from "./insert-record"
-import { isCommandLineKey, isEscape, toVimKey, type VimKey } from "./keys"
+import { asMotion, isCommandLineKey, isEscape, isLineBreakChord, toVimKey, type VimKey } from "./keys"
 import { processKey, type Step } from "./process-key"
 import { graphemes } from "../../hosts/codec"
 import { PutFlow } from "./put-flow"
@@ -104,10 +104,14 @@ export class VimeeEngine implements VimEngine {
 
   private handle(key: VimKey, host: HostEditor): { consumed: boolean } {
     if (this.vim.mode === "insert") return this.handleInsert(key, host)
-    return this.handleCommand(key, host)
+    return this.handleCommand(asMotion(key), host)
   }
 
   private handleInsert(key: VimKey, host: HostEditor): { consumed: boolean } {
+    if (isLineBreakChord(key)) {
+      host.lineBreak()
+      return { consumed: true }
+    }
     if (!isEscape(key)) return { consumed: false }
     this.leaveInsert(host)
     return { consumed: true }
@@ -140,7 +144,8 @@ export class VimeeEngine implements VimEngine {
     }
     this.recall.clear()
     if (normal && this.canUndo() && key.name === "u" && !key.ctrl) return this.undoRedo(false, host)
-    if (normal && this.canUndo() && key.ctrl) return this.undoRedo(true, host)
+    const redo = key.ctrl && key.name === "r"
+    if (normal && this.canUndo() && redo) return this.undoRedo(true, host)
     if (key.ctrl) return { consumed: false }
     if (this.needsClipboard(key)) return this.puts.start(key, host, snap)
     this.execute(key, host, snap)

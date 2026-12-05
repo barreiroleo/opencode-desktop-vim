@@ -95,6 +95,10 @@ export class ComposerDomEditor implements HostEditor {
     this.select(point, point)
   }
 
+  lineBreak(): void {
+    this.doc.execCommand("insertLineBreak")
+  }
+
   undo(): boolean {
     return this.history("undo")
   }

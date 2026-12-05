@@ -21,6 +21,8 @@ export interface HostEditor {
   /** Offsets in encoded units. Must be one native undo step. */
   replace(from: number, to: number, text: string): void
   setCursor(offset: number): void
+  /** Inserts a line break at the caret exactly like the app's Shift+Enter, as one native undo step. */
+  lineBreak(): void
   undo(): boolean
   redo(): boolean
   dispatch(cmd: HostCommand): void

@@ -27,7 +27,24 @@ const PASS: KeyRoute = { kind: "passthrough" }
 
 const isPrintable = (name: string) => [...name].length === 1
 
-const isCtrlChordForEngine = (key: Key) => key.ctrl && (key.key === "[" || key.key.toLowerCase() === "r")
+/**
+ * Ctrl chords the engine owns. Ctrl-J is a line break in insert mode and `j` elsewhere (the app binds it to the
+ * bottom panel). Ctrl-N/P are `j`/`k` outside insert mode, where the host keeps them.
+ */
+function isCtrlChordForEngine(key: Key, mode: Mode): boolean {
+  if (!key.ctrl) return false
+  const name = key.key.toLowerCase()
+  if (key.key === "[" || name === "r" || name === "j") return true
+  if (mode === "insert") return false
+  return name === "n" || name === "p"
+}
+
+/** The vertical motion a key stands for, whether it is `j`/`k` or Ctrl-J/N/P. */
+function verticalMotion({ key, ctrl, alt, meta }: Key): "j" | "k" | undefined {
+  if (alt || meta) return undefined
+  if (ctrl) return key === "j" || key === "n" ? "j" : key === "p" ? "k" : undefined
+  return key === "j" || key === "k" ? key : undefined
+}
 
 /**
  * Whether the key is one the app or the browser keeps. Alt that produced a character is not, outside insert mode,
@@ -36,7 +53,7 @@ const isCtrlChordForEngine = (key: Key) => key.ctrl && (key.key === "[" || key.k
 function isHostChord({ key, mode, enginePending }: KeyInput): boolean {
   if (key.meta) return true
   if (key.alt) return key.ctrl || mode === "insert" || !isPrintable(key.key)
-  if (key.ctrl) return !isCtrlChordForEngine(key)
+  if (key.ctrl) return !isCtrlChordForEngine(key, mode)
   if (key.key === "Tab") return key.shift || mode === "insert"
   return mode === "normal" && !enginePending && ARROWS.has(key.key)
 }
@@ -46,9 +63,10 @@ function popoverRoute(input: KeyInput): KeyRoute | undefined {
   if (!input.popoverOpen) return undefined
   const { key } = input.key
   if (POPOVER_KEYS.has(key)) return PASS
-  if (input.mode !== "normal" || input.enginePending || input.key.ctrl) return undefined
-  if (key === "j") return { kind: "dispatch", command: "suggestion.next" }
-  if (key === "k") return { kind: "dispatch", command: "suggestion.previous" }
+  if (input.mode !== "normal" || input.enginePending) return undefined
+  const motion = verticalMotion(input.key)
+  if (motion === "j") return { kind: "dispatch", command: "suggestion.next" }
+  if (motion === "k") return { kind: "dispatch", command: "suggestion.previous" }
   return undefined
 }
 
