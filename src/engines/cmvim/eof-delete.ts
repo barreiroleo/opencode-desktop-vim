@@ -16,7 +16,9 @@ export class EofDelete {
     const push = controller.pushText.bind(controller)
     controller.pushText = (name, operator, text, linewise, blockwise) => {
       if (operator === "delete" && linewise && text) {
-        if (text.startsWith("\n") && !text.endsWith("\n")) text = text.slice(1) + "\n"
+        // dd on the last line: the core already removed the break before it. More lines, even after a blank one, did not.
+        const lastLineOnly = text.startsWith("\n") && text.indexOf("\n", 1) === -1
+        if (lastLineOnly) text = text.slice(1) + "\n"
         else if (!text.endsWith("\n")) {
           text += "\n"
           this.dangling = true

@@ -19,6 +19,8 @@ const CASES: Array<[string, string]> = [
   // Lines deleted through the end of the buffer.
   ["one\ntwo\nthree", "jdjp"],
   ["a\nb\nc", "<Esc>:3d<CR>p"],
+  ["one\n\nsix\neight", "jj3dd"],
+  ["one\n\nsix\neight", "jjdGp"],
   ["a\nb\nc", "<Esc>:2,3d<CR>"],
   // `}` after an operator is linewise from the start of a line, and `g_` exists.
   ["a\nb\n\nc\nd\n\n\ne", "jd}"],
