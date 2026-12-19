@@ -22,7 +22,7 @@ export function createKeyHandler(deps: KeyHandlerDeps): (event: RuneKeyEvent) =>
     if (!deps.enabled()) return false
     try {
       const key = toKey(event)
-      return toRuneResult(deps.onKey(key, readView(deps.composer)), key)
+      return toRuneResult(deps.onKey(key, readView(deps.composer, event)), key)
     } catch (error) {
       if (!reported) deps.log(`opencode-desktop-vim: key handler failed, passing keys through: ${String(error)}`)
       reported = true

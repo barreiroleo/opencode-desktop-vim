@@ -8,6 +8,9 @@ export interface RuneKeyEvent {
   ctrl: boolean
   alt: boolean
   meta: boolean
+  popoverOpen?: boolean
+  anchor?: number
+  focus?: number
 }
 
 const LETTER = /^[A-Za-z]$/

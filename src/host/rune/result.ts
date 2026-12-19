@@ -1,4 +1,4 @@
-import type { KeyResult } from "../../core/key-result"
+import type { ComposerAction, KeyResult } from "../../core/key-result"
 import type { Key } from "../../core/ports"
 
 /** The shape of the host's ComposerKeyResult. */
@@ -7,12 +7,13 @@ export interface RuneKeyResult {
   ops: KeyResult["ops"]
   selection?: { anchor: number; focus: number }
   reveal?: boolean
+  action?: ComposerAction
 }
 
 /**
- * Contract 1.23 has no `action`. The one action that is the key itself is Enter, which submits when it passes, so
- * a result that only asks for a submit on Enter lets the key through. Other actions (history by `j`/`k`, `:w`)
- * have no way in yet, so the key is consumed and does nothing.
+ * Enter that only asks to submit lets the key through, because the app's own Enter is exactly that action, and it
+ * also respects what the app does with Enter while a popover or a picker is open. Every other action (`ZZ`, `:w`,
+ * history by `j`/`k`, popover navigation) goes out as `action`, which the host runs after the edits and the selection.
  */
 export function toRuneResult(result: KeyResult, key: Key): RuneKeyResult | false {
   if (!result.consume) return false
@@ -20,5 +21,6 @@ export function toRuneResult(result: KeyResult, key: Key): RuneKeyResult | false
   const out: RuneKeyResult = { consume: true, ops: result.ops }
   if (result.selection) out.selection = result.selection
   if (result.reveal) out.reveal = true
+  if (result.action) out.action = result.action
   return out
 }

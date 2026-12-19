@@ -14,9 +14,15 @@ describe("toRuneResult", () => {
     expect(toRuneResult({ consume: true, ops: [], action: "submit" }, enter)).toBe(false)
   })
 
-  it("swallows an action that has no way in, and keeps its edits", () => {
+  it("sends a submit from any other key, such as ZZ, as an action", () => {
+    const z = { ...enter, key: "Z" }
+    expect(toRuneResult({ consume: true, ops: [], action: "submit" }, z)).toEqual({ consume: true, ops: [], action: "submit" })
+  })
+
+  it("sends history and popover actions, and keeps the edits next to a submit", () => {
     const j = { ...enter, key: "j" }
-    expect(toRuneResult({ consume: true, ops: [], action: "historyNext" }, j)).toEqual({ consume: true, ops: [] })
-    expect(toRuneResult({ ...edit, action: "submit" }, enter)).toEqual(edit)
+    expect(toRuneResult({ consume: true, ops: [], action: "historyNext" }, j)).toEqual({ consume: true, ops: [], action: "historyNext" })
+    expect(toRuneResult({ consume: true, ops: [], action: "suggestPrev" }, j)).toEqual({ consume: true, ops: [], action: "suggestPrev" })
+    expect(toRuneResult({ ...edit, action: "submit" }, enter)).toEqual({ ...edit, action: "submit" })
   })
 })

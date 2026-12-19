@@ -1,26 +1,18 @@
-import type { KeyResult } from "../../core/key-result"
+import type { ComposerOp, KeyResult } from "../../core/key-result"
 
 /** What an edit applied after the key event needs from the host's Composer service. */
 export interface DeferredComposer {
-  Text(): string
-  SetText(text: string): void
-  SetSelection(anchor: number, focus: number): boolean
+  ReplaceRanges(ops: ComposerOp[], selection?: { anchor: number; focus: number }): boolean
 }
 
-const replaceRange = (text: string, start: number, stop: number, inserted: string) => text.slice(0, start) + inserted + text.slice(stop)
-
 /**
- * Applies the edits an engine makes after its key returned, such as `p` once the clipboard read finished. The
- * key event is over, so the result cannot go back to the host. Contract 1.23 has no call that applies replace ops
- * outside the key hook, so the final text is set whole.
- * Limitations: it is one undo step that the plugin's undo ledger does not know about, and mention pills become plain text.
- * TODO: use `Composer.ReplaceRanges(ops)` once the fork adds it.
+ * The single way an edit reaches the composer after its key returned, such as `p` once the clipboard read
+ * finished. The key event is over, so the result cannot go back to the host; `Composer.ReplaceRanges` applies it
+ * the same way: consecutive replaces are one undo step, a range that cuts a pill covers it, and the selection comes last.
+ * Like the host's other edits it lands on the next poll, and returns false when no composer is active (the edit is lost).
+ * The result's `action` cannot be run from here. Engines do not ask for one after their key returned.
  */
 export function applyDeferred(composer: DeferredComposer, result: KeyResult): void {
-  let text = composer.Text()
-  for (const op of result.ops) {
-    if (op.kind === "replace") text = replaceRange(text, op.start, op.stop, op.text)
-  }
-  if (text !== composer.Text()) composer.SetText(text)
-  if (result.selection) composer.SetSelection(result.selection.anchor, result.selection.focus)
+  if (result.ops.length === 0 && !result.selection) return
+  composer.ReplaceRanges(result.ops, result.selection)
 }

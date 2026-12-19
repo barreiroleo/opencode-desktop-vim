@@ -27,6 +27,12 @@ describe("createKeyHandler", () => {
     ])
   })
 
+  it("reads the popover and the selection direction from the event", () => {
+    const onKey = vi.fn((_key: unknown, _view: unknown) => PASS)
+    createKeyHandler({ composer, enabled: () => true, onKey, log: vi.fn() })({ ...event, popoverOpen: true, anchor: 3, focus: 1 })
+    expect(onKey.mock.calls[0]![1]).toMatchObject({ popoverOpen: true, selection: { anchor: 3, focus: 1 } })
+  })
+
   it("passes a PASS result", () => {
     expect(createKeyHandler({ composer, enabled: () => true, onKey: () => PASS, log: vi.fn() })(event)).toBe(false)
   })
