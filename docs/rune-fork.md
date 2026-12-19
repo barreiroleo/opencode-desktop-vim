@@ -103,4 +103,14 @@ Not verified:
 - Selections over emoji (UTF-16 surrogates) and over pills.
 - macOS and Windows.
 - The full `scripts/clippy.sh` of the fork. Without `-D warnings` nothing points at the patched files, and there are no Rust tests for the patch.
-- Caret, highlight and mode colour rendering. The tree dump does not show them.
+- Caret, highlight and mode colour rendering. The tree dump does not show them, so the decoration scenarios (44, 45 and 50-53) check the text and the absence of the yank note, and the painted ranges need a look at the `.png`.
+
+## Decorations (contract 1.24)
+
+The plugin paints through two host calls. A key result may carry `decor`, and `Composer.SetDecorations(decor)` sets the same value outside a key. Both take `ComposerDecorations`, which is `{ block?: boolean, ranges?: { start, end, kind: "visual" | "yank" }[] }` in UTF-16 code units, half open. `{}` clears everything, and an absent `decor` leaves what is painted unchanged.
+
+- `block` is true in normal mode and in visual block, where the engine's caret is collapsed. It is false in insert mode and in `v` and `V`, which keep the native selection.
+- In visual block the ranges are one `visual` range per line. They come from the engine in encoded units and are mapped with the recording shadow, so a range covers whole graphemes and whole pills.
+- A yank adds `yank` ranges. The plugin ends the flash 250 ms later with `SetDecorations`, from a host timer that every later key, blur or reset cancels. `yankFlash: false` sends no yank ranges.
+- Only changes are sent. Blur, reset, disabling the plugin and a route change clear the decorations, and focus brings the block caret back.
+- A host without `Composer.SetDecorations` is detected at load. The plugin then sends no `decor` and keeps the yank note.

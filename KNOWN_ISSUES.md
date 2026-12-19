@@ -4,7 +4,9 @@ Differences from Vim and limits of the Rune version. The scenarios in [e2e-rune]
 
 ## Missing
 
-- No block caret, no mode colour on the composer's edge and no range flash for a yank (the `yankFlash` note stands in). Visual block is not painted, because the host's native selection is one contiguous range. The painted selection has no accent colour. They need host decorations that do not exist yet. The `composer.modeBorder` option is reserved and does nothing.
+- No mode colour on the composer's edge, and the `composer.modeBorder` option is reserved and does nothing. The painted selection of `v` and `V` has no accent colour.
+- The block caret, the visual block painting and the yank range flash need a host with contract 1.24 (`Composer.SetDecorations`). On contract 1.23 the caret is the native one, visual block is not painted and a yank shows a short note.
+- The visual block painting is not repainted when the user moves the caret with the mouse, until the next key.
 - `Ctrl-R {register}` does not work in the command line.
 - `U` shows "Not supported". `z` commands are not supported.
 - Search has no incremental highlight.
