@@ -59,6 +59,10 @@ const scenarios = [
   { name: "37-cmdline-esc-hides", steps: ["hi", ESC, ":s/fo", ESC], expect: { noBar: true } },
   { name: "38-cmdline-idle-hidden", steps: ["hi", ESC, "0x"], expect: { noBar: true } },
   { name: "39-pattern-not-found", steps: ["hi", ESC, "/zzz", ENTER], expect: { barMessage: "Pattern not found" }, settle: 0.6 },
+  { name: "40-empty-colon-enter", steps: ["hi", ESC, ":", ENTER], expect: { text: "hi", noBar: true }, settle: 0.6 },
+  { name: "41-search-count", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0/foo", ENTER], expect: { barMessage: "/foo [1/2]" }, settle: 0.6 },
+  { name: "42-search-wrap", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0/foo", ENTER, "nn"], expect: { barMessage: "/foo W [1/2]" }, settle: 0.6 },
+  { name: "43-search-backward-wrap", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0?foo", ENTER], expect: { barMessage: "?foo W [2/2]" }, settle: 0.6 },
 ]
 
 const TAP = { t: 0.3, type: "tap", key: "prompt" }

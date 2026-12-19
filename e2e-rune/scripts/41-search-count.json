@@ -1,0 +1,43 @@
+{
+ "events": [
+  {
+   "t": 0.3,
+   "type": "tap",
+   "key": "prompt"
+  },
+  {
+   "t": 0.6,
+   "type": "type",
+   "text": "a foo b",
+   "every": 0.06
+  },
+  {
+   "t": 1.27,
+   "type": "key",
+   "name": "Enter",
+   "shift": true
+  },
+  {
+   "t": 1.52,
+   "type": "type",
+   "text": "foo c",
+   "every": 0.06
+  },
+  {
+   "t": 2.07,
+   "type": "key",
+   "name": "Escape"
+  },
+  {
+   "t": 2.32,
+   "type": "type",
+   "text": "gg0/foo",
+   "every": 0.06
+  },
+  {
+   "t": 2.99,
+   "type": "key",
+   "name": "Enter"
+  }
+ ]
+}

@@ -317,5 +317,38 @@
   "expect": {
    "barMessage": "Pattern not found"
   }
+ },
+ {
+  "name": "40-empty-colon-enter",
+  "scene": "session",
+  "at": 2.38,
+  "expect": {
+   "text": "hi",
+   "noBar": true
+  }
+ },
+ {
+  "name": "41-search-count",
+  "scene": "session",
+  "at": 3.84,
+  "expect": {
+   "barMessage": "/foo [1/2]"
+  }
+ },
+ {
+  "name": "42-search-wrap",
+  "scene": "session",
+  "at": 4.21,
+  "expect": {
+   "barMessage": "/foo W [1/2]"
+  }
+ },
+ {
+  "name": "43-search-backward-wrap",
+  "scene": "session",
+  "at": 3.84,
+  "expect": {
+   "barMessage": "?foo W [2/2]"
+  }
  }
 ]

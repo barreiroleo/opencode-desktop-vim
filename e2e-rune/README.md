@@ -83,7 +83,12 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 38-cmdline-idle-hidden | `hi<Esc>0x` | no command line element (nothing while idle) |
 | 39-pattern-not-found | `hi<Esc>/zzz<CR>` (checked 0.6 s after, as messages fade after 2 s) | `cmdline-message` contains `Pattern not found` |
 
-The expected texts of 26-35 were confirmed with `nvim --headless --clean`.
+| 40-empty-colon-enter | `hi<Esc>:<CR>` | `hi`, no command line element (an empty command does nothing, as in Neovim) |
+| 41-search-count | `a foo b`, `foo c` on two lines, `<Esc>gg0/foo<CR>` | message `/foo [1/2]` |
+| 42-search-wrap | same, then `nn` | message `/foo W [1/2]` (the second `n` wraps) |
+| 43-search-backward-wrap | same text, `gg0?foo<CR>` | message `?foo W [2/2]` |
+
+The expected texts of 26-35 and the messages of 41-43 were confirmed with `nvim --headless --clean`.
 
 ### Command line tree elements
 
