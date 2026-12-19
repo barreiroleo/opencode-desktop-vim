@@ -1,17 +1,14 @@
 // Grapheme codec adapted from opencode-vim (MIT, Tarquinen), src/vim/graphemes.ts. See THIRD_PARTY_NOTICES.md.
 
-const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
+import { graphemes } from "./graphemes"
+
+export { graphemes }
 
 const PUA_START = 0xe000
 const PUA_END = 0xf8ff
 const REPLACEMENT = "�"
 
 const isPrivateUse = (code: number) => code >= PUA_START && code <= PUA_END
-
-/** Splits text into graphemes. */
-export function graphemes(text: string): string[] {
-  return Array.from(segmenter.segment(text), (part) => part.segment)
-}
 
 /**
  * Maps graphemes and mention pills to single private-use characters, so one string index is one caret unit.
