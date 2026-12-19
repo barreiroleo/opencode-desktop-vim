@@ -7,6 +7,7 @@ import type { Overlay } from "../../core/ports"
 import { YANK_NOTE_MS } from "../../core/yank-flash"
 import { createClipboard } from "./clipboard"
 import { applyDeferred } from "./deferred"
+import { createDecorationSink } from "./decorations"
 import { createKeyHandler } from "./key-handler"
 import { readPrefs } from "./prefs"
 import { registerToggle } from "./toggle"
@@ -30,12 +31,15 @@ export = plugin.defineWindow((ctx: WindowContext) => {
 
   const status = new StatusLine(DEFAULT_MODE, () => changed.Fire())
   const clipboard = createClipboard(System)
-  const onYank = config.yankFlash ? (note: string) => status.message(note, YANK_NOTE_MS) : undefined
+  // A host with decorations (contract 1.24) paints the yank range, so the note is only for older hosts.
+  const decorations = createDecorationSink(Composer, (message) => console.error(message))
+  const onYank = config.yankFlash && !decorations ? (note: string) => status.message(note, YANK_NOTE_MS) : undefined
   const inner = createEngine({ clipboard, overlay: NO_OVERLAY, defaultMode: DEFAULT_MODE, onMessage: (text) => status.message(text), onYank })
   const engine = new GuardedEngine({ inner, clipboard, feedback: status })
   const controller = new KeyController({
     engine,
     onMode: (mode) => status.setMode(mode),
+    decorations: decorations && { push: decorations, yankFlash: config.yankFlash },
     onDeferred: (result) => applyDeferred(Composer, result),
   })
 
@@ -51,12 +55,12 @@ export = plugin.defineWindow((ctx: WindowContext) => {
 
   const sync = () => (enabled() ? controller.enable() : controller.disable())
   sync()
-  prefs.Changed.Connect(() => (sync(), changed.Fire()))
+  prefs.Changed.Connect(() => (sync(), controller.gainFocus(), changed.Fire()))
   const reset = () => controller.reset()
   ctx.GetService("Sessions").RoutedChanged.Connect(reset)
   ctx.GetService("App").RouteChanged.Connect(reset)
   // Losing the composer cancels a pending command and a visual selection, as blur did in the DOM host.
-  Composer.FocusChanged.Connect((focused) => focused || controller.blur())
+  Composer.FocusChanged.Connect((focused) => (focused ? controller.gainFocus() : controller.blur()))
 
   registerToggle(ctx, { prefs, enabled })
   registerModeSlot(ctx, { changed, enabled, view: () => status.current, config })

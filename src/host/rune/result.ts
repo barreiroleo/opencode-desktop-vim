@@ -1,4 +1,4 @@
-import type { ComposerAction, KeyResult } from "../../core/key-result"
+import type { ComposerAction, ComposerDecorations, KeyResult } from "../../core/key-result"
 import type { Key } from "../../core/ports"
 
 /** The shape of the host's ComposerKeyResult. */
@@ -8,6 +8,7 @@ export interface RuneKeyResult {
   selection?: { anchor: number; focus: number }
   reveal?: boolean
   action?: ComposerAction
+  decor?: ComposerDecorations
 }
 
 /**
@@ -22,5 +23,6 @@ export function toRuneResult(result: KeyResult, key: Key): RuneKeyResult | false
   if (result.selection) out.selection = result.selection
   if (result.reveal) out.reveal = true
   if (result.action) out.action = result.action
+  if (result.decor) out.decor = result.decor
   return out
 }
