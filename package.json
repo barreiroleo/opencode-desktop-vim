@@ -11,13 +11,16 @@
     "watch": "vite build --watch",
     "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
     "test": "vitest run",
-    "e2e": "vitest run --config e2e/vitest.config.ts"
+    "e2e": "vitest run --config e2e/vitest.config.ts",
+    "build:engine-bundle": "node build/engine-bundle.mjs",
+    "check:psychoscript": "node scripts/check-psychoscript-syntax.mjs"
   },
   "devDependencies": {
     "@opencode/plugin": "^2.4.3",
     "@replit/codemirror-vim-core": "0.1.0",
     "@types/node": "^22.0.0",
     "electron": "*",
+    "esbuild": "^0.28.2",
     "happy-dom": "^21.0.4",
     "playwright-core": "^1.65.2",
     "solid-js": "^1.9.0",
