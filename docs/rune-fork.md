@@ -52,7 +52,7 @@ All paths are under `packages/desktop/`. The patch is 34 files, +889 −101. Wit
 | Composer service | `apps/desktop/src/plugin_host/native/browser/composer.rs` (`Pills`, `UndoDepth`, `ReplaceRanges`) |
 | Capability | `crates/opencode-plugin-runtime/src/{capabilities,contribs,dormant}.rs`, `apps/desktop/src/plugin_host/{bridge/ctx,runtime/trust,scopes}.rs`, `crates/opencode-i18n/locales/rune/en.json` |
 | Toolbar fix | `apps/desktop/src/plugin_host/{mod.rs,ui/slots.rs,ui/slots/panel_slots.rs}`, `apps/desktop/src/shell/view/composer/toolbar.rs` |
-| Contract | `crates/opencode-plugin-spec/contract.json`, regenerated `docs/api.md`, `src/generated/*`, `plugins/opencode.d.ts`, `plugins/plugin.schema.json` |
+| Contract | `crates/opencode-plugin-spec/contract.json`, regenerated `crates/opencode-plugin-spec/docs/api.md`, `crates/opencode-plugin-spec/src/generated/*`, `crates/opencode-plugin-runtime/src/generated/*`, `plugins/opencode.d.ts`, `plugins/plugin.schema.json` |
 
 After editing `contract.json`, regenerate with `cargo run -p opencode-plugin-spec -- --write` and check with `-- --check`.
 
@@ -91,9 +91,9 @@ Headless runs add `--fixture apps/desktop/assets/fixture.json --scene session --
 
 ## Verified and not verified
 
-Verified in the headless patched app: 38 of the first 39 scenarios pass (the one failure is scenario 16, see the README), with no panics and no plugin errors in any log. In a spike with the engine, 2000 `j` keys sent in one batch arrived in order and cost about 1.7 ms per key on a 50-line prompt and 2.7 ms on a 1000-line one, wall time from the script runner including host rendering. The handler's own time is about 1 ms, the resolution of the clock available to plugins. With a command line open, 2000 typed characters cost about 1.8 ms each, measured the same way.
+Verified in the headless patched app: 42 of the 43 e2e scenarios pass (the one failure is scenario 16, see the README), with no panics and no plugin errors in any log. In a spike with the engine, 2000 `j` keys sent in one batch arrived in order and cost about 1.7 ms per key on a 50-line prompt and 2.7 ms on a 1000-line one, wall time from the script runner including host rendering. The handler's own time is about 1 ms, the resolution of the clock available to plugins. With a command line open, 2000 typed characters cost about 1.8 ms each, measured the same way.
 
-The four scenarios 40-43 (empty `:`, search count and wrap) have expected values checked against Neovim but have not been run in the app yet.
+The scenarios 40-43 (empty `:`, search count and wrap) pass in the app, and their messages match `nvim --clean` apart from Neovim's right-alignment padding.
 
 Not verified:
 

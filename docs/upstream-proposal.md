@@ -1,4 +1,4 @@
-# Draft: comment for anomalyco/opencode #71923
+# Draft: comment for anomalyco/opencode
 
 > DRAFT. Not posted. Review before sending anything. The text below is the comment.
 
@@ -6,7 +6,7 @@
 
 ## A minimal host API for modal editing in the Rune composer
 
-Modal editors (Vim, Helix-style) cannot be built on the composer API of contract 1.22. A plugin sees the composer's text and selection, but not the keys. Plain letters and `Esc` go to the text field or to `prompt.stop` and never reach a plugin. #72641 added `Selection`, `SetSelection` and `RevealCaret`, which is the output side. The input side is missing.
+Modal editors (Vim, Helix-style) cannot be built on the composer API of contract 1.22. A plugin sees the composer's text and selection, but not the keys. Plain letters and `Esc` go to the text field or to `prompt.stop` and never reach a plugin. Contract 1.22 added the composer's `Selection`, `SetSelection` and `RevealCaret`, which is the output side. The input side is missing.
 
 I wrote a Vim plugin for the composer and the smallest patch that lets it work. I would like to know if this shape is acceptable before opening a PR.
 
@@ -29,7 +29,7 @@ Composer.Pills(), Composer.UndoDepth(), Composer.ReplaceRanges(ops, selection?)
 
 ### Precedent
 
-The Rust CLI already works this way. `packages/cli-rs/crates/plugin-abi/src/interact.rs:16` defines `Handled::{Consume, Pass}`, and `:207` has `LayerScope::Composer`, a layer that holds while the composer has the focus (applied at `crates/plugin/src/interact.rs:423` and `:546`). `ComposerKeyHandler` is the same idea for the desktop composer.
+The Rust CLI already works this way. `packages/cli-rs/crates/plugin-abi/src/interact.rs:16` defines `Handled::{Consume, Pass}`, and `:215` has `LayerScope::Composer`, a layer that holds while the composer has the focus (applied at `crates/plugin/src/interact.rs:423` and `:546`). `ComposerKeyHandler` is the same idea for the desktop composer.
 
 ### Size and trust
 
@@ -37,7 +37,7 @@ The patch is 8 commits, 34 files, +889 −101, of which 20 files and +382 −8 a
 
 ### Evidence
 
-- 38 of 39 end-to-end scenarios pass in the headless desktop with the real plugin: operators, counts, text objects, `.` repeat, one-step undo, put through the clipboard, visual mode, ex edits, search, a command line, prompt history, mention pills and the `@` popover. The failing one is a plugin bug with native Shift+Arrow selections.
+- 42 of 43 end-to-end scenarios pass in the headless desktop with the real plugin: operators, counts, text objects, `.` repeat, one-step undo, put through the clipboard, visual mode, ex edits, search, a command line, prompt history, mention pills and the `@` popover. The failing one is a plugin bug with native Shift+Arrow selections.
 - No panics or plugin errors in any run.
 - Cost per key, wall time from the script runner, including the engine and rendering: about 1.7 ms on a 50-line prompt and 2.7 ms on a 1000-line one. The handler's own time is about 1 ms, the limit of the clock plugins can read.
 
