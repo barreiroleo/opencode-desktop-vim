@@ -1,0 +1,26 @@
+{
+ "events": [
+  {
+   "t": 0.3,
+   "type": "tap",
+   "key": "prompt"
+  },
+  {
+   "t": 0.6,
+   "type": "type",
+   "text": "foo bar foo",
+   "every": 0.06
+  },
+  {
+   "t": 1.51,
+   "type": "key",
+   "name": "Escape"
+  },
+  {
+   "t": 1.76,
+   "type": "type",
+   "text": "$#x",
+   "every": 0.06
+  }
+ ]
+}

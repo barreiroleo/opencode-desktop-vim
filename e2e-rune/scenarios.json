@@ -144,8 +144,7 @@
   "at": 3.34,
   "expect": {
    "submitted": "hi"
-  },
-  "mayFail": "the command line has no UI yet, so only the result is checked"
+  }
  },
  {
   "name": "19-put-undo-one-step",
@@ -205,6 +204,118 @@
   "at": 2.84,
   "expect": {
    "text": "hi @opencode "
+  }
+ },
+ {
+  "name": "26-ex-substitute",
+  "scene": "session",
+  "at": 4.18,
+  "expect": {
+   "text": "bar foo"
+  }
+ },
+ {
+  "name": "27-ex-substitute-global",
+  "scene": "session",
+  "at": 4.88,
+  "expect": {
+   "text": "b\nbb\nc"
+  }
+ },
+ {
+  "name": "28-ex-delete-line",
+  "scene": "session",
+  "at": 4.64,
+  "expect": {
+   "text": "l1\nl3"
+  }
+ },
+ {
+  "name": "29-search-delete",
+  "scene": "session",
+  "at": 4.49,
+  "expect": {
+   "text": "ab oo cd foo"
+  }
+ },
+ {
+  "name": "30-search-backward",
+  "scene": "session",
+  "at": 4.61,
+  "expect": {
+   "text": "foo bar oo baz"
+  }
+ },
+ {
+  "name": "31-search-next",
+  "scene": "session",
+  "at": 4.55,
+  "expect": {
+   "text": "x foo oo foo"
+  }
+ },
+ {
+  "name": "32-search-previous",
+  "scene": "session",
+  "at": 4.61,
+  "expect": {
+   "text": "x oo foo foo"
+  }
+ },
+ {
+  "name": "33-star",
+  "scene": "session",
+  "at": 3.69,
+  "expect": {
+   "text": "foo bar oo"
+  }
+ },
+ {
+  "name": "34-hash",
+  "scene": "session",
+  "at": 3.69,
+  "expect": {
+   "text": "oo bar foo"
+  }
+ },
+ {
+  "name": "35-noh",
+  "scene": "session",
+  "at": 4.87,
+  "expect": {
+   "text": "foo oo"
+  }
+ },
+ {
+  "name": "36-cmdline-visible",
+  "scene": "session",
+  "at": 3.27,
+  "expect": {
+   "bar": ":s/fo"
+  }
+ },
+ {
+  "name": "37-cmdline-esc-hides",
+  "scene": "session",
+  "at": 3.52,
+  "expect": {
+   "noBar": true
+  }
+ },
+ {
+  "name": "38-cmdline-idle-hidden",
+  "scene": "session",
+  "at": 3.09,
+  "expect": {
+   "noBar": true
+  }
+ },
+ {
+  "name": "39-pattern-not-found",
+  "scene": "session",
+  "at": 2.56,
+  "expect": {
+   "barMessage": "Pattern not found"
   }
  }
 ]

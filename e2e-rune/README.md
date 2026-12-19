@@ -59,7 +59,7 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 15-backward-visual | `hello world<Esc>$vhd` | `hello wor` (the selection grows backwards over `ld`) |
 | 16-native-backward-selection | `abcdef<Esc>`, Shift+Left twice, `d` | `abcf` (the native selection `de`, anchor after focus, becomes the visual selection) |
 | 17-zz-submits | `hi<Esc>ZZ` | prompt empty, `hi` sent (`action: "submit"`) |
-| 18-colon-w-submits (may fail) | `hi<Esc>:w<CR>` | prompt empty, `hi` sent (the command line has no UI yet) |
+| 18-colon-w-submits | `hi<Esc>:w<CR>` | prompt empty, `hi` sent (the command line has no UI yet) |
 | 19-put-undo-one-step (may fail) | `abc<Esc>yyp` then `u` | `abc` (one `u` undoes the late `ReplaceRanges` put) |
 | 20-history-prev (may fail) | `one<Esc><CR>itwo<Esc><CR>k` | `two` (`historyPrev` on the empty prompt) |
 | 21-history-prev-twice (may fail) | same, then `kk` | `one` (`k` keeps browsing the recalled entry) |
@@ -67,6 +67,37 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 23-pill-x | `@<CR>there<Esc>0x` | ` there` (Enter turns `@` into the `@opencode` pill, `x` removes it whole, leaving the space) |
 | 24-pill-dw | `@<CR>there<Esc>0dw` | `there` (`dw` removes the pill and the space after it) |
 | 25-popover-enter-accepts | `hi @<CR>` | `hi @opencode ` (the `@` popover is open, so Enter goes to the app) |
+
+| 26-ex-substitute | `foo foo<Esc>:s/foo/bar/<CR>` | `bar foo` |
+| 27-ex-substitute-global | `a`, `ba`, `c` on three lines, `<Esc>:%s/a/b/g<CR>` | `b` / `bb` / `c` |
+| 28-ex-delete-line | `l1`, `l2`, `l3` on three lines, `<Esc>:2d<CR>` | `l1` newline `l3` |
+| 29-search-delete | `ab foo cd foo<Esc>0/foo<CR>x` | `ab oo cd foo` |
+| 30-search-backward | `foo bar foo baz<Esc>$?foo<CR>x` | `foo bar oo baz` |
+| 31-search-next | `x foo foo foo<Esc>0/foo<CR>nx` | `x foo oo foo` |
+| 32-search-previous | same, `nNx` | `x oo foo foo` |
+| 33-star | `foo bar foo<Esc>0*x` | `foo bar oo` |
+| 34-hash | `foo bar foo<Esc>$#x` | `oo bar foo` |
+| 35-noh | `foo foo<Esc>0/foo<CR>:noh<CR>x` | `foo oo` |
+| 36-cmdline-visible | `hi<Esc>:s/fo` (no Enter) | the `cmdline-before` element reads `:s/fo` and `cmdline-caret` exists |
+| 37-cmdline-esc-hides | `hi<Esc>:s/fo<Esc>` | no command line element |
+| 38-cmdline-idle-hidden | `hi<Esc>0x` | no command line element (nothing while idle) |
+| 39-pattern-not-found | `hi<Esc>/zzz<CR>` (checked 0.6 s after, as messages fade after 2 s) | `cmdline-message` contains `Pattern not found` |
+
+The expected texts of 26-35 were confirmed with `nvim --headless --clean`.
+
+### Command line tree elements
+
+The command line is a `composer.before` slot with id `cmdline` (a `window.bottom` slot with id `statusbar` when the `statusBar` option is on, with the same element names and the prefix `statusbar`). It renders nothing while idle. The elements carry these keys, which the host prefixes with the slot's surface (`js:opencode-desktop-vim:slot:composer.before:cmdline:`). `check.mjs` matches by the suffix, so the prefix does not matter.
+
+| Key suffix | Content |
+|---|---|
+| `cmdline` | the row |
+| `cmdline-before` | the prefix (`:`, `/`, `?`) and the typed text up to the caret |
+| `cmdline-caret` | the unit under the caret, inverted (a no-break space at the end of the line) |
+| `cmdline-after` | the text after the caret |
+| `cmdline-message` | a message such as `E486: Pattern not found: zzz` |
+
+If the real key format differs from the suffix, adjust `piece` in `check.mjs` after reading a `.tree.json`.
 
 Why the "may fail" ones can fail:
 
@@ -81,4 +112,4 @@ Why the "may fail" ones can fail:
 - **19**: `u` must undo the whole put with one native undo step.
 - **20-22**: the first Enter must put `one` in the history, and `k` on the empty prompt must recall the latest entry (`action: "historyPrev"`).
 - Not reachable headless: `j`/`k` or Ctrl-N/Ctrl-P moving a suggestion popover in normal mode (`suggestNext`/`suggestPrev`). `Esc` with a popover open goes to the app, which closes it and stays in insert mode, so there is no way to be in normal mode with the popover open. The core tests cover it.
-- Not covered yet: caret, highlights, the mode colour and the command line. Those need decorations the fork does not have.
+- Not covered yet: caret, highlights and the mode colour. Those need decorations the fork does not have. `composer.modeBorder` is a TODO of phase 10.

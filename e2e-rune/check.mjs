@@ -13,13 +13,21 @@ const text = prompt?.text ?? ""
 const others = elements.filter((e) => e !== prompt && typeof e.text === "string").map((e) => e.text)
 const shows = (needle) => others.some((t) => t.includes(needle))
 
-const { text: want, contains, absent, submitted } = scenario.expect
+// The command line elements. Their keys end with `cmdline-before`, `cmdline-caret` and `cmdline-message`; the host
+// prefixes them with `js:opencode-desktop-vim:slot:composer.before:cmdline:` (or `slot:window.bottom:statusbar` with statusBar).
+const piece = (name) => elements.find((e) => typeof e.key === "string" && e.key.includes(`cmdline-${name}`))
+const anyBar = elements.some((e) => typeof e.key === "string" && /cmdline-(before|caret|after|message)/.test(e.key))
+
+const { text: want, contains, absent, submitted, bar, barMessage, noBar } = scenario.expect
 const checks = [
   want !== undefined && text === want,
   contains !== undefined && shows(contains),
   absent !== undefined && !shows(absent),
   submitted !== undefined && text === "" && shows(submitted),
-].filter((_, i) => [want, contains, absent, submitted][i] !== undefined)
+  bar !== undefined && piece("before")?.text === bar && piece("caret") !== undefined,
+  barMessage !== undefined && (piece("message")?.text ?? "").includes(barMessage),
+  noBar !== undefined && !anyBar,
+].filter((_, i) => [want, contains, absent, submitted, bar, barMessage, noBar][i] !== undefined)
 
 const ok = checks.every(Boolean)
 console.log(`${ok ? "PASS" : "FAIL"} ${name} prompt=${JSON.stringify(text)} expected=${JSON.stringify(scenario.expect)}`)

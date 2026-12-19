@@ -7,6 +7,10 @@
 //   {contains}      some element outside the prompt shows this text
 //   {absent}        no element shows it
 //   {submitted}     the prompt is empty and the sent text is on screen
+//   {bar}           the command line element (`cmdline-before`) shows exactly this, and its caret element exists
+//   {barMessage}    the message element (`cmdline-message`) contains this
+//   {noBar}         no element of the command line exists
+// `settle` is the seconds to wait after the last key (default 1.5). Messages fade after 2 s, so those use less.
 // `mayFail` marks the ones that depend on host behaviour the plugin cannot control (see README.md).
 import { writeFileSync } from "node:fs"
 
@@ -33,7 +37,7 @@ const scenarios = [
   { name: "15-backward-visual", steps: ["hello world", ESC, "$vhd"], expect: { text: "hello wor" } },
   { name: "16-native-backward-selection", steps: ["abcdef", ESC, SHIFT_LEFT, SHIFT_LEFT, "d"], expect: { text: "abcf" } },
   { name: "17-zz-submits", steps: ["hi", ESC, "ZZ"], expect: { submitted: "hi" } },
-  { name: "18-colon-w-submits", steps: ["hi", ESC, ":w", ENTER], expect: { submitted: "hi" }, mayFail: "the command line has no UI yet, so only the result is checked" },
+  { name: "18-colon-w-submits", steps: ["hi", ESC, ":w", ENTER], expect: { submitted: "hi" } },
   { name: "19-put-undo-one-step", steps: ["abc", ESC, "yyp", "u"], expect: { text: "abc" }, mayFail: "p reads the clipboard asynchronously and applies the text with ReplaceRanges" },
   { name: "20-history-prev", steps: ["one", ESC, ENTER, "itwo", ESC, ENTER, "k"], expect: { text: "two" }, mayFail: "depends on the headless history store" },
   { name: "21-history-prev-twice", steps: ["one", ESC, ENTER, "itwo", ESC, ENTER, "kk"], expect: { text: "one" }, mayFail: "depends on the headless history store" },
@@ -41,6 +45,20 @@ const scenarios = [
   { name: "23-pill-x", steps: ["@", ENTER, "there", ESC, "0x"], expect: { text: " there" } },
   { name: "24-pill-dw", steps: ["@", ENTER, "there", ESC, "0dw"], expect: { text: "there" } },
   { name: "25-popover-enter-accepts", steps: ["hi @", ENTER], expect: { text: "hi @opencode " } },
+  { name: "26-ex-substitute", steps: ["foo foo", ESC, ":s/foo/bar/", ENTER], expect: { text: "bar foo" } },
+  { name: "27-ex-substitute-global", steps: ["a", SHIFT_ENTER, "ba", SHIFT_ENTER, "c", ESC, ":%s/a/b/g", ENTER], expect: { text: "b\nbb\nc" } },
+  { name: "28-ex-delete-line", steps: ["l1", SHIFT_ENTER, "l2", SHIFT_ENTER, "l3", ESC, ":2d", ENTER], expect: { text: "l1\nl3" } },
+  { name: "29-search-delete", steps: ["ab foo cd foo", ESC, "0/foo", ENTER, "x"], expect: { text: "ab oo cd foo" } },
+  { name: "30-search-backward", steps: ["foo bar foo baz", ESC, "$?foo", ENTER, "x"], expect: { text: "foo bar oo baz" } },
+  { name: "31-search-next", steps: ["x foo foo foo", ESC, "0/foo", ENTER, "nx"], expect: { text: "x foo oo foo" } },
+  { name: "32-search-previous", steps: ["x foo foo foo", ESC, "0/foo", ENTER, "nNx"], expect: { text: "x oo foo foo" } },
+  { name: "33-star", steps: ["foo bar foo", ESC, "0*x"], expect: { text: "foo bar oo" } },
+  { name: "34-hash", steps: ["foo bar foo", ESC, "$#x"], expect: { text: "oo bar foo" } },
+  { name: "35-noh", steps: ["foo foo", ESC, "0/foo", ENTER, ":noh", ENTER, "x"], expect: { text: "foo oo" } },
+  { name: "36-cmdline-visible", steps: ["hi", ESC, ":s/fo"], expect: { bar: ":s/fo" } },
+  { name: "37-cmdline-esc-hides", steps: ["hi", ESC, ":s/fo", ESC], expect: { noBar: true } },
+  { name: "38-cmdline-idle-hidden", steps: ["hi", ESC, "0x"], expect: { noBar: true } },
+  { name: "39-pattern-not-found", steps: ["hi", ESC, "/zzz", ENTER], expect: { barMessage: "Pattern not found" }, settle: 0.6 },
 ]
 
 const TAP = { t: 0.3, type: "tap", key: "prompt" }
@@ -65,10 +83,10 @@ function toEvents(steps) {
 
 const round = (n) => Number(n.toFixed(3))
 const index = []
-for (const { name, scene = "session", steps, expect, mayFail } of scenarios) {
+for (const { name, scene = "session", steps, expect, mayFail, settle = 1.5 } of scenarios) {
   const { events, end } = toEvents(steps)
   writeFileSync(new URL(`scripts/${name}.json`, import.meta.url), JSON.stringify({ events }, null, 1) + "\n")
-  index.push({ name, scene, at: round(end + 1.5), expect, ...(mayFail ? { mayFail } : {}) })
+  index.push({ name, scene, at: round(end + settle), expect, ...(mayFail ? { mayFail } : {}) })
 }
 writeFileSync(new URL("scenarios.json", import.meta.url), JSON.stringify(index, null, 1) + "\n")
 console.log(`${index.length} scenarios written`)

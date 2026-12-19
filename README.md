@@ -71,6 +71,7 @@ Run `/vim` in the prompt, or "Toggle Vim mode" in the command palette. The choic
 - `Esc` in normal mode with nothing pending goes to the app, so it interrupts a running session. In any other state it only cancels the pending command or the mode.
 - `ZZ`, `:w`, `:wq` and `:x` submit the prompt, like `Enter` in normal mode.
 - `Enter` in normal mode submits the prompt. In insert mode it is the app's own `Enter`. In a command line it runs the command.
+- The command line and the messages show above the composer only while there is something to say. With `statusBar` on, they show in the bar at the bottom of the window. While a command line is open it takes every key, so none reaches the prompt, and `Esc` cancels it without interrupting the session.
 - `j` and `k` browse the prompt history while the prompt is empty or shows a recalled entry. With a suggestion popover open, they move its selection.
 - The suggestion popover, IME composition and unrelated `Alt`, `Meta` and `Ctrl` chords pass through to the app.
 - Claimed `Ctrl` chords are `Ctrl-R`, `Ctrl-J`, `Ctrl-V`, `Ctrl-N`, `Ctrl-P`, `Ctrl-D`, `Ctrl-U`, `Ctrl-F`, `Ctrl-B`, `Ctrl-E`, `Ctrl-Y` and the insert chords. While the composer is focused, `Ctrl-J` overrides the app's `bottom.toggle`.
@@ -101,6 +102,7 @@ Run `/vim` in the prompt, or "Toggle Vim mode" in the command palette. The choic
 - IME composition text flashes briefly in normal mode before it is undone.
 - On macOS, `Option` plus a character does nothing in normal mode.
 - Clipboard reads go through the main process, so `p` waits briefly.
+- `Ctrl-R {register}` is not available in the command line.
 - File and window commands (`:w`, `:q`, `:e`, splits, folds) do nothing useful.
 - The mode text hides when the toolbar lacks room.
 
