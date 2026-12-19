@@ -12,7 +12,8 @@ import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
 import { PutFlow, isPut } from "./put-flow"
 import { vimMessage } from "./messages"
-import { resetPromptHistory, searchEcho } from "./prompt"
+import { resetPromptHistory } from "./prompt"
+import { SearchReport } from "./search-report"
 import { quoteAlias } from "./quote-alias"
 import { CmSession, clampNormal } from "./session"
 
@@ -40,6 +41,7 @@ export class CmVimEngine implements VimEngine {
   private readonly yank: YankOperator
   private readonly fixes = new Corrections()
   private readonly hostKeys = new HostKeys((message) => this.say(message))
+  private readonly searches = new SearchReport()
   /** Whether a message was shown since the last prompt key. */
   private said = false
 
@@ -83,7 +85,7 @@ export class CmVimEngine implements VimEngine {
   /** A prompt was submitted. The core already ran it and may have said something, like a missed search. */
   private submitted(prefix: string, value: string) {
     if (prefix === ":") this.fixes.exLine(this.session, value)
-    const echo = searchEcho(prefix, value, this.said)
+    const echo = this.searches.submitted(this.session, prefix, value, this.said)
     if (echo) this.say(echo)
   }
 
@@ -210,8 +212,12 @@ export class CmVimEngine implements VimEngine {
     this.yankFlash.before()
     this.yank.before(this.session)
     this.fixes.before(this.session, name)
+    this.said = false
+    this.searches.before(this.session, name)
     this.session.key(name)
     this.fixes.after(this.session, name)
+    const echo = this.searches.after(this.session, name, this.said)
+    if (echo) this.say(echo)
     this.commit(host)
   }
 

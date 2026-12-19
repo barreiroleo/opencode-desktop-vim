@@ -6,9 +6,3 @@ export function resetPromptHistory(Vim: Vim, prefix: string) {
   const history = prefix === ":" ? state.exCommandHistoryController : state.searchHistoryController
   history.reset()
 }
-
-/** What Vim leaves in the message line after a search ran: the pattern with its prefix, unless the search said something itself. */
-export function searchEcho(prefix: string, value: string, spoke: boolean): string | undefined {
-  const searches = prefix === "/" || prefix === "?"
-  return searches && value && !spoke ? prefix + value : undefined
-}

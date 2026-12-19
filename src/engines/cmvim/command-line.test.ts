@@ -52,11 +52,36 @@ describe.each(PATHS)("cmvim command line editing through the %s", (_path, create
   })
 
   it("echoes a search after it ran, unless it said something itself", async () => {
-    expect((await open(createRig, "foo bar", "/bar<CR>")).messages).toEqual(["/bar"])
-    expect((await open(createRig, "foo bar", "?foo<CR>")).messages).toEqual(["?foo"])
+    expect((await open(createRig, "foo bar", "/bar<CR>")).messages).toEqual(["/bar [1/1]"])
+    expect((await open(createRig, "foo bar", "?foo<CR>")).messages).toEqual(["?foo W [1/1]"])
     expect((await open(createRig, "foo bar", "/zzz<CR>")).messages).toHaveLength(1)
     expect((await open(createRig, "foo bar", "/zzz<CR>")).messages[0]).toContain("zzz")
     expect((await open(createRig, "foo bar", ":s/foo/x<CR>")).messages).not.toContain(":s/foo/x")
+  })
+
+  it("reports the position and the wrap of searches like Neovim", async () => {
+    const text = "a foo b\nfoo c"
+    expect((await open(createRig, text, "gg0/foo<CR>")).messages).toEqual(["/foo [1/2]"])
+    expect((await open(createRig, text, "gg0/foo<CR>n")).messages).toEqual(["/foo [1/2]", "/foo [2/2]"])
+    expect((await open(createRig, text, "gg0/foo<CR>nn")).messages.at(-1)).toBe("/foo W [1/2]")
+    expect((await open(createRig, text, "gg0?foo<CR>")).messages).toEqual(["?foo W [2/2]"])
+    expect((await open(createRig, text, "gg0/foo<CR>N")).messages.at(-1)).toBe("?foo W [2/2]")
+    expect((await open(createRig, text, "gg0/foo<CR>NN")).messages.at(-1)).toBe("?foo [1/2]")
+  })
+
+  it("says nothing for n after a search the core cannot echo, or one that missed", async () => {
+    expect((await open(createRig, "foo bar foo", "gg0*n")).messages).toEqual([])
+    const { messages } = await open(createRig, "foo", "gg0/zzz<CR>n")
+    expect(messages.every((m) => m.startsWith("E486"))).toBe(true)
+  })
+
+  it("does nothing on Enter with an empty or blank command", async () => {
+    for (const keys of [":<CR>", ":  <CR>"]) {
+      const { rig, messages, line } = await open(createRig, "foo", keys)
+      expect(messages).toEqual([])
+      expect(line()).toBeUndefined()
+      expect(rig.host.real).toBe("foo")
+    }
   })
 
   it("reports a missed search and a bad command as messages", async () => {

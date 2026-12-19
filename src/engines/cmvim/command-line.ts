@@ -76,7 +76,7 @@ export class CommandLine {
   }
 
   private dispatch(key: Key) {
-    if (key.key === "Enter") return this.submit()
+    if (key.key === "Enter") return this.submit(key)
     if (isCancel(key)) return this.interrupt("Escape", key)
     const history = historyName(key)
     if (history) return this.recall(history, { ...key, ctrl: false })
@@ -91,7 +91,9 @@ export class CommandLine {
     this.keyUp(key.key, key)
   }
 
-  private submit() {
+  /** Enter on an empty `:` line does nothing, like Vim, instead of running the empty command. */
+  private submit(key: Key) {
+    if (this.prefix === ":" && !this.input.value.trim()) return this.interrupt("Escape", key)
     this.ended = true
     this.callback?.(this.input.value)
     this.submitted(this.prefix, this.input.value)
