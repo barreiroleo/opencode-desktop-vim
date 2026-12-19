@@ -26,6 +26,11 @@ export interface Selection {
 }
 
 export interface HostEditor {
+  /**
+   * The host reverts a change and the text typed after it by undo depth. Engines must not collapse native undo
+   * steps themselves, since typed text is never visible to them as steps of their own.
+   */
+  readonly groupsUndoByDepth?: boolean
   snapshot(): Snapshot
   /** The non-collapsed native selection inside the editor, if there is one. */
   selection(): Selection | undefined

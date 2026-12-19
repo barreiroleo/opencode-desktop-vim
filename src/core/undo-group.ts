@@ -11,6 +11,7 @@ export const MAX_UNDO_STEPS = 50
  * the text is left exactly as it was.
  */
 export function collapseChange(host: HostEditor, origin: string): boolean {
+  if (host.groupsUndoByDepth) return false
   const final = host.snapshot()
   const edit = minimalEdit(origin, final.text)
   if (!edit || host.encode(host.decode(edit.text)) !== edit.text) return false
