@@ -1,4 +1,4 @@
-// Fork contract 1.24 (composer-keys): copied unmodified from packages/desktop/plugins/opencode.d.ts of the opencode fork at 55ebaa9be9,
+// Fork contract 1.24 (composer-keys): copied unmodified from packages/desktop/plugins/opencode.d.ts of the opencode fork at 9d6d6fe953,
 // branch feat/composer-decorations. It is generated there, so do not edit it here. It declares the Psychoscript globals
 // (require, module, console, task) and so it is only included by tsconfig.rune.json, never by the Node tsconfig.
 // OpenCode plugin contract 1.24: TypeScript ambient declarations for Psychoscript JS plugins.
@@ -10224,7 +10224,7 @@ interface ComposerDecorationRange {
      */
     end: number;
     /**
-     * `"visual"` paints it as a selection, `"yank"` as a yank flash. Other values are ignored.
+     * `"visual"` paints it as a selection, `"yank"` as a yank flash, `"search"` as a search match in a warm highlight that keeps the text color under a selection or flash. Other values are ignored.
      * @since 1.24
      */
     kind: string;
