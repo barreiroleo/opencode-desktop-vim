@@ -118,8 +118,8 @@ export class KeyController {
     const moved = !this.left || this.left.text !== text || this.left.caret !== caret || view.selection.anchor !== view.selection.focus
     if (this.focused && (!moved || engine.mode() === "insert")) return
     const selection = this.host.selection()
-    if (this.focused && selection && engine.select) engine.select(selection, this.host)
-    else engine.focus(this.host)
+    if (!this.focused || !selection || !engine.select) engine.focus(this.host)
+    if (selection && engine.select) engine.select(selection, this.host)
     this.focused = true
   }
 

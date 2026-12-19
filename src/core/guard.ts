@@ -153,6 +153,7 @@ export class GuardedEngine implements VimEngine {
     if (isScrollChord(key)) return this.scroll(key, host)
     if (isChord(key) || !isCommandKey(key)) return this.passing(key, host)
     const verdict = this.filter.feed(key, this.inner.mode())
+    if (verdict.kind === "submit") return this.submit(host)
     if (verdict.kind === "discard") return this.discard(verdict, host)
     return this.forward(key, host)
   }
@@ -179,6 +180,11 @@ export class GuardedEngine implements VimEngine {
     const result = this.inner.handleKey(key, host)
     if (!this.inner.pending()) this.filter.reset()
     return result
+  }
+
+  private submit(host: HostEditor): { consumed: boolean } {
+    host.dispatch("submit")
+    return { consumed: true }
   }
 
   private discard(verdict: Extract<Verdict, { kind: "discard" }>, host: HostEditor): { consumed: boolean } {

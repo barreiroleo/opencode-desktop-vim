@@ -2,6 +2,7 @@ import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Snapsh
 import { Corrections } from "./corrections"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
+import { installHostCommands } from "./host-commands"
 import { HostKeys } from "./host-keys"
 import { InsertTyping } from "./insert-typing"
 import { swallowsAlt, vimName } from "./keys"
@@ -75,6 +76,7 @@ export class CmVimEngine implements VimEngine {
     this.fixes.install(session.Vim)
     this.bridge.hook(session.Vim)
     this.yank.install(session.Vim)
+    installHostCommands(session.Vim, () => this.hostKeys.submit(this.session.host))
     return session
   }
 

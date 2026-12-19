@@ -9,7 +9,12 @@ const ACTIONS: Partial<Record<HostCommand, ComposerAction>> = {
   submit: "submit",
   "history.previous": "historyPrev",
   "history.next": "historyNext",
+  "suggestion.next": "suggestNext",
+  "suggestion.previous": "suggestPrev",
 }
+
+/** Keys that only move the selection of the app's popover: they carry no caret, because the text does not change. */
+const POPOVER_ACTIONS = new Set<ComposerAction>(["suggestNext", "suggestPrev", "suggestAccept"])
 
 /** The range of the segment's starting text that edits touched, and how much longer the text became. */
 interface Hull {
@@ -185,6 +190,7 @@ export class RecordingHost implements HostEditor {
   }
 
   private result(): KeyResult {
+    if (this.action && POPOVER_ACTIONS.has(this.action) && this.ops.length === 0) return { consume: true, ops: [], action: this.action }
     const caret = this.shadow.caretOffset
     const result: KeyResult = { consume: true, ops: this.ops, reveal: true }
     if (!this.stale) result.selection = { anchor: caret, focus: caret }

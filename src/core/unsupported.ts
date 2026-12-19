@@ -5,6 +5,8 @@ export type Verdict =
   | { kind: "forward" }
   /** The key is consumed. `cancel` also drops what the engine had pending (an operator, a count, a prefix). */
   | { kind: "discard"; cancel: boolean; message?: string }
+  /** `ZZ` in normal mode: write and quit, which in a prompt is sending it. */
+  | { kind: "submit" }
 
 const FORWARD: Verdict = { kind: "forward" }
 /** Commands whose next key is an argument, such as a character or a register name. */
@@ -17,7 +19,7 @@ type State = "command" | "argument" | "g" | "skip"
 
 /**
  * Finds the `z` and `Z` commands, which only scroll, fold or quit and mean nothing in a prompt, so they are dropped
- * with their second key instead of half-running.
+ * with their second key instead of half-running. The exception is `ZZ` in normal mode, which sends the prompt.
  *
  * It tracks just enough of Vim's grammar to know which keys start a command and which are arguments (`fz`, `"z`).
  */
@@ -54,7 +56,7 @@ export class UnsupportedFilter {
       case "g":
         return this.afterG(key.key, mode)
       case "skip":
-        return this.afterSkipped(key.key)
+        return this.afterSkipped(key.key, mode)
       default:
         return this.command(key.key, mode)
     }
@@ -98,7 +100,11 @@ export class UnsupportedFilter {
     return FORWARD
   }
 
-  private afterSkipped(key: string): Verdict {
+  private afterSkipped(key: string, mode: Mode): Verdict {
+    if (this.prefix === "Z" && key === "Z" && mode === "normal") {
+      this.clear()
+      return { kind: "submit" }
+    }
     const message = `Not supported: ${this.prefix}${key}`
     this.clear()
     return { kind: "discard", cancel: false, message }

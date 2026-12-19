@@ -16,6 +16,8 @@ export class HostModel {
   caret: number
   readonly actions: ComposerAction[] = []
   popoverOpen = false
+  /** The fixed end of a native selection whose caret end is `caret`. Unset when the selection is collapsed. */
+  anchor: number | undefined
   private undos: Entry[] = []
   private redos: Entry[] = []
   private typing = false
@@ -45,7 +47,7 @@ export class HostModel {
   view(): HostView {
     return {
       text: this.text,
-      selection: { anchor: this.caret, focus: this.caret },
+      selection: { anchor: this.anchor ?? this.caret, focus: this.caret },
       pills: [],
       undoDepth: this.undos.length,
       popoverOpen: this.popoverOpen,

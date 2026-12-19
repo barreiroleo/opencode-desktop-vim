@@ -4,7 +4,7 @@ export type ComposerOp =
   | { kind: "undo" }
   | { kind: "redo" }
 
-export type ComposerAction = "submit" | "historyPrev" | "historyNext" | "newline"
+export type ComposerAction = "submit" | "historyPrev" | "historyNext" | "newline" | "suggestNext" | "suggestPrev" | "suggestAccept"
 
 /**
  * What the plugin answers to one key. The host applies it inside the key event: `ops` in order (consecutive

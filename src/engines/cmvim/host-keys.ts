@@ -28,9 +28,10 @@ export class HostKeys {
     return { consumed: true }
   }
 
-  private submit(host: HostEditor): Result {
+  /** Sends the prompt, from Enter, `ZZ` or `:w`. */
+  submit(host: HostEditor | undefined): Result {
     this.recall.clear()
-    host.dispatch("submit")
+    host?.dispatch("submit")
     return { consumed: true }
   }
 

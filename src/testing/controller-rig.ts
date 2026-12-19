@@ -1,3 +1,4 @@
+import { GuardedEngine } from "../core/guard"
 import { KeyController } from "../core/key-controller"
 import { FakeClipboard, FakeOverlay, parseKeys } from "./fakes"
 import { HostModel } from "./host-model"
@@ -14,11 +15,13 @@ export interface ControllerRig extends Rig<HostModel> {
  * The engine behind a KeyController, typed into a model of the Rune composer. Keys the controller passes in
  * insert mode are typed natively by the model, each run one coalesced undo step, like the host does.
  */
-export function createControllerRig(text = "", options: RigOptions = {}): ControllerRig {
+export function createControllerRig(text = "", options: RigOptions & { guarded?: boolean } = {}): ControllerRig {
   const host = new HostModel(text, options.cursor ?? 0)
   const clipboard = new FakeClipboard()
   const overlay = new FakeOverlay()
-  const engine = (options.engine ?? cmvimFactory)({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage })
+  const inner = (options.engine ?? cmvimFactory)({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage })
+  // The guard is what the plugin wraps the engine in, and it owns native selections.
+  const engine = options.guarded ? new GuardedEngine({ inner, clipboard }) : inner
   const controller = new KeyController({ engine, onDeferred: (result) => host.apply(result) })
   const passed: string[] = []
   const press = async (sequence: string) => {

@@ -14,11 +14,20 @@ describe("z and Z prefixes", () => {
     expect(rig.messages).toEqual([])
   })
 
-  it.each(["zo", "zz", "ZZ", "ZQ"])("discards %s", async (keys) => {
+  it.each(["zo", "zz", "ZQ"])("discards %s", async (keys) => {
     const rig = await run("foo", keys)
     expect(rig.host.real).toBe("foo")
     expect(rig.engine.mode()).toBe("normal")
     expect(rig.messages).toEqual([`Not supported: ${keys}`])
+  })
+
+  it("sends the prompt with ZZ, and cancels a pending operator first", async () => {
+    const rig = await run("foo", "ZZ")
+    expect(rig.host.commands).toEqual(["submit"])
+    expect(rig.messages).toEqual([])
+    const pending = await run("foo", "dZZ")
+    expect(pending.host.commands).toEqual(["submit"])
+    expect(pending.host.real).toBe("foo")
   })
 
   it("cancels a pending operator", async () => {
