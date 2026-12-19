@@ -107,10 +107,11 @@ Not verified:
 
 ## Decorations (contract 1.24)
 
-The plugin paints through two host calls. A key result may carry `decor`, and `Composer.SetDecorations(decor)` sets the same value outside a key. Both take `ComposerDecorations`, which is `{ block?: boolean, ranges?: { start, end, kind: "visual" | "yank" }[] }` in UTF-16 code units, half open. `{}` clears everything, and an absent `decor` leaves what is painted unchanged.
+The plugin paints through two host calls. A key result may carry `decor`, and `Composer.SetDecorations(decor)` sets the same value outside a key. Both take `ComposerDecorations`, which is `{ block?: boolean, ranges?: { start, end, kind: "visual" | "yank" | "search" }[] }` in UTF-16 code units, half open. `{}` clears everything, and an absent `decor` leaves what is painted unchanged.
 
 - `block` is true in normal mode and in visual block, where the engine's caret is collapsed. It is false in insert mode and in `v` and `V`, which keep the native selection.
 - In visual block the ranges are one `visual` range per line. They come from the engine in encoded units and are mapped with the recording shadow, so a range covers whole graphemes and whole pills.
 - A yank adds `yank` ranges. The plugin ends the flash 250 ms later with `SetDecorations`, from a host timer that every later key, blur or reset cancels. `yankFlash: false` sends no yank ranges.
+- A search adds `search` ranges, one per match of the core's query, line by line, at most 500, from the same regex the core searches with. They are sent before the `visual` and `yank` ranges, and the plugin expects the host to paint later ranges over earlier ones. They are mapped with the recording shadow like the other ranges, and are also resent after a deferred edit, when focus returns and when the flash ends. A host that does not know the `search` kind must ignore it.
 - Only changes are sent. Blur, reset, disabling the plugin and a route change clear the decorations, and focus brings the block caret back.
 - A host without `Composer.SetDecorations` is detected at load. The plugin then sends no `decor` and keeps the yank note.

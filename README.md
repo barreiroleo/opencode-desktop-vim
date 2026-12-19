@@ -56,6 +56,7 @@ The scenarios in [e2e-rune](e2e-rune/README.md) check these in the real patched 
 
 - Normal mode editing: `x`, `dd`, counts, `cw`, `ciw`, `dw`, `~`, `.` repeat, `u` and `Ctrl-R`, with one undo step per change and per put.
 - Visual mode, charwise and linewise, painted as the composer's native selection (backward too, and `V` over whole lines). Visual block (`Ctrl-V`) is painted with one range per line on a host with decorations.
+- Search highlight (Vim's `hlsearch`) on a host with decorations. A submitted `/` or `?` and a real `n`, `N`, `*` or `#` highlight the matches, up to 500, and `:noh` hides them until the next search. While `/` or `?` is open the matches of what is typed show, and Esc puts the earlier search back. Hosts without decorations show no highlight. The match count and `W` stay in the message row.
 - A block caret in normal mode and visual block, and a brief flash of the yanked range (`yankFlash` option). Hosts without `Composer.SetDecorations` (contract 1.23) get the native caret and a short yank note.
 - `yy` and `p` through the system clipboard.
 - Ex commands that edit text (`:s`, `:%s///g`, `:d`, ranges).
@@ -74,7 +75,7 @@ Unit tests cover the rest of the engine: registers, marks, macros, text objects,
 
 **Not there yet**
 
-- No mode colour on the composer's edge. The painted selection of `v` and `V` has no accent colour, because it is the native selection. Decorations (block caret, visual block and yank ranges) need a host with contract 1.24. A visual block painted by the plugin stays where it was until the next key if the user moves the caret with the mouse.
+- No mode colour on the composer's edge. The painted selection of `v` and `V` has no accent colour, because it is the native selection. Decorations (block caret, visual block, yank and search ranges) need a host with contract 1.24. The search highlight is not drawn in insert mode, after `:s` or `:set hlsearch`, or past the first 500 matches. A pattern that is invalid while typing keeps showing the last valid one. When the composer regains focus it shows the matches of the last key, and a text changed meanwhile is corrected at the next key. A visual block painted by the plugin stays where it was until the next key if the user moves the caret with the mouse.
 - `Ctrl-R {register}` is not available in the command line.
 
 **Different from Vim**
