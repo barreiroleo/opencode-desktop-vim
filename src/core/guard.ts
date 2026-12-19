@@ -70,6 +70,10 @@ export class GuardedEngine implements VimEngine {
     return this.inner.yankedSpans?.() ?? []
   }
 
+  searchSpans(): readonly Span[] {
+    return this.inner.searchSpans?.() ?? []
+  }
+
   /** The command line the engine is running, for display. */
   commandLine(): CommandLineView | undefined {
     return this.inner.commandLine?.()

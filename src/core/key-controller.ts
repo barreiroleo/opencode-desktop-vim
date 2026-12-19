@@ -2,7 +2,7 @@ import { Decorations, type DecorationWish } from "./decorations"
 import type { ComposerDecorations, HostView, KeyResult } from "./key-result"
 import { PASS } from "./key-result"
 import { routeKey, type KeyRoute } from "./key-policy"
-import type { HostCommand, Key, Mode, VimEngine } from "./ports"
+import type { HostCommand, Key, Mode, Span, VimEngine } from "./ports"
 import { RecordingHost } from "./recording/recording-host"
 import type { Schedule } from "./yank-flash"
 
@@ -86,7 +86,7 @@ export class KeyController {
 
   /** The composer gained focus: the block caret of normal mode comes back. The engine left its visual modes on blur. */
   gainFocus() {
-    if (this.enabled) this.decor?.show({ block: this.blockCaret(), visual: [], yank: [] })
+    if (this.enabled) this.decor?.show({ block: this.blockCaret(), visual: [], yank: [], search: this.searchRanges() })
   }
 
   onKey(key: Key, view: HostView): KeyResult {
@@ -154,7 +154,7 @@ export class KeyController {
     this.deps.onDeferred?.(result)
     if (!this.decor || !result.ops.length) return
     this.decor.invalidate()
-    this.decor.show({ block: this.blockCaret(), visual: [], yank: [] })
+    this.decor.show({ block: this.blockCaret(), visual: [], yank: [], search: this.searchRanges() })
   }
 
   private engineKey(key: Key): KeyResult {
@@ -181,7 +181,17 @@ export class KeyController {
     const keep = !this.host.edited
     const visual = keep ? this.host.realRanges(engine.blockSpans?.() ?? []) : []
     const yank = keep && decorations.yankFlash ? this.host.realRanges(engine.yankedSpans?.() ?? []) : []
-    return { block: this.blockCaret(), visual, yank }
+    return { block: this.blockCaret(), visual, yank, search: this.searchRanges() }
+  }
+
+  /**
+   * The search matches as real ranges. The engine takes them from its own text, which is the shadow's once the key
+   * ran, so they hold after an edit too. Insert mode types natively, so the engine's text can be behind.
+   */
+  private searchRanges(): Span[] {
+    const { engine, decorations } = this.deps
+    if (!decorations || engine.mode() === "insert") return []
+    return this.host.realRanges(engine.searchSpans?.() ?? [])
   }
 
   /** A key the host lets through cannot carry decorations, so a change reaches it directly. */

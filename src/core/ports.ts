@@ -87,6 +87,8 @@ export interface VimEngine {
   blockSpans?(): readonly Span[]
   /** The spans the last key yanked when it ended in normal mode, in encoded units. Empty after any other key. */
   yankedSpans?(): readonly Span[]
+  /** The spans of the matches of the current search while its highlight is on, in encoded units. Bounded, and empty in insert mode. */
+  searchSpans?(): readonly Span[]
   /** The command line being typed, if the engine runs one. While it is open the engine gets every key. */
   commandLine?(): CommandLineView | undefined
   /** The editor lost focus. */

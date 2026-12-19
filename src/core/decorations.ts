@@ -7,12 +7,15 @@ export interface DecorationWish {
   block: boolean
   visual: readonly Span[]
   yank: readonly Span[]
+  /** The matches of the current search. Absent means none. */
+  search?: readonly Span[]
 }
 
 const range = (kind: ComposerDecorationRange["kind"]) => ([start, end]: Span): ComposerDecorationRange => ({ start, end, kind })
 
-function build({ block, visual, yank }: DecorationWish): ComposerDecorations {
-  const ranges = [...visual.map(range("visual")), ...yank.map(range("yank"))]
+/** Search ranges come first so the selection and the yank flash, which come later, are painted over them. */
+function build({ block, visual, yank, search = [] }: DecorationWish): ComposerDecorations {
+  const ranges = [...search.map(range("search")), ...visual.map(range("visual")), ...yank.map(range("yank"))]
   const decor: ComposerDecorations = {}
   if (block) decor.block = true
   if (ranges.length) decor.ranges = ranges

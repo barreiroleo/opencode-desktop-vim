@@ -10,7 +10,7 @@ export type ComposerAction = "submit" | "historyPrev" | "historyNext" | "newline
 export interface ComposerDecorationRange {
   start: number
   end: number
-  kind: "visual" | "yank"
+  kind: "visual" | "yank" | "search"
 }
 
 /**
