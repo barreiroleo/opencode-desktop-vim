@@ -6,6 +6,22 @@ export type ComposerOp =
 
 export type ComposerAction = "submit" | "historyPrev" | "historyNext" | "newline" | "suggestNext" | "suggestPrev" | "suggestAccept"
 
+/** A range the host paints over the composer's text, in UTF-16 code units, half open. */
+export interface ComposerDecorationRange {
+  start: number
+  end: number
+  kind: "visual" | "yank"
+}
+
+/**
+ * What the host paints on top of the composer's text (contract 1.24). `block` turns the caret into a block. The
+ * ranges are painted as they come, so a block selection is several of them. `{}` clears everything.
+ */
+export interface ComposerDecorations {
+  block?: boolean
+  ranges?: ComposerDecorationRange[]
+}
+
 /**
  * What the plugin answers to one key. The host applies it inside the key event: `ops` in order (consecutive
  * replaces are one undo step), then `selection`, `reveal` and `action`.
@@ -17,6 +33,8 @@ export interface KeyResult {
   selection?: { anchor: number; focus: number }
   reveal?: boolean
   action?: ComposerAction
+  /** Absent leaves what the host paints as it is. */
+  decor?: ComposerDecorations
 }
 
 /** The key continues its normal path in the host. */

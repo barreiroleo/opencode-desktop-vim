@@ -1,4 +1,4 @@
-import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Selection, Snapshot, VimEngine } from "../../core/ports"
+import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Selection, Snapshot, Span, VimEngine } from "../../core/ports"
 import { Corrections } from "./corrections"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
@@ -9,7 +9,7 @@ import { swallowsAlt, vimName } from "./keys"
 import type { Schedule } from "../../core/yank-flash"
 import { CmYankFlash } from "./yank-flash"
 import { YankOperator } from "./yank-operator"
-import { drawOverlay } from "./overlay-draw"
+import { drawOverlay, selectionSpans } from "./overlay-draw"
 import { visualSelection } from "./visual-selection"
 import { PutFlow, isPut } from "./put-flow"
 import { vimMessage } from "./messages"
@@ -47,6 +47,8 @@ export class CmVimEngine implements VimEngine {
   private readonly searches = new SearchReport()
   /** Whether a message was shown since the last prompt key. */
   private said = false
+  /** What the last key yanked while ending in normal mode. */
+  private yanked: readonly Span[] = []
 
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
@@ -110,6 +112,14 @@ export class CmVimEngine implements VimEngine {
     return visualSelection(this.session)
   }
 
+  blockSpans(): readonly Span[] {
+    return this.session.mode() === "visual-block" ? selectionSpans(this.session, "visual-block") : []
+  }
+
+  yankedSpans(): readonly Span[] {
+    return this.yanked
+  }
+
   commandLine(): CommandLineView | undefined {
     return this.dialogs.view()
   }
@@ -167,6 +177,7 @@ export class CmVimEngine implements VimEngine {
   // ---- port: keys ----
   handleKey(key: Key, host: HostEditor): { consumed: boolean } {
     this.session.host = host
+    this.yanked = []
     if (this.dialogs.isOpen) {
       this.said = false
       this.dialogs.feed(key)
@@ -239,9 +250,11 @@ export class CmVimEngine implements VimEngine {
     const { edit, before } = this.session.applyTo(host)
     this.bridge.flush(host)
     this.typing.track(this.session, edit ? before : undefined)
-    const note = this.yankFlash.after()
+    const yank = this.yankFlash.after()
+    const normal = this.session.mode() === "normal"
+    if (yank && normal) this.yanked = yank.spans
     // A yank that already said something ("3 lines yanked" into a register) keeps that message.
-    if (note && !this.said && this.session.mode() === "normal") this.deps.onYank?.(note)
+    if (yank && !this.said && normal) this.deps.onYank?.(yank.note)
     this.redraw()
   }
 

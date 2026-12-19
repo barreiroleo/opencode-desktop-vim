@@ -22,11 +22,12 @@ export class CmYankFlash {
     this.yanked = []
   }
 
-  /** After a key ran: starts the flash if it was a yank, and answers with the yank's note. */
-  after(): string | undefined {
-    const note = this.yanked.length ? this.note_ : undefined
-    if (this.yanked.length) this.flash.start(this.yanked)
+  /** After a key ran: starts the flash if it was a yank, and answers with the yank's note and spans. */
+  after(): { note: string; spans: readonly Span[] } | undefined {
+    if (!this.yanked.length) return undefined
+    const yank = { note: this.note_, spans: this.yanked }
+    this.flash.start(this.yanked)
     this.yanked = []
-    return note
+    return yank
   }
 }

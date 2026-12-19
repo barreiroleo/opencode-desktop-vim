@@ -3,7 +3,7 @@ import { ESCAPE, NEWEST_CHANGE, OLDEST_CHANGE, isChord, isCommandKey, normalize,
 import { OneShotFlow } from "./one-shot-flow"
 import { UndoTracker } from "./undo-tracker"
 import { isScrollChord, moveLines, pageMove } from "./page-scroll"
-import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Selection, Snapshot, VimEngine } from "./ports"
+import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Selection, Snapshot, Span, VimEngine } from "./ports"
 import { Showcmd } from "./showcmd"
 import type { Feedback } from "./status"
 import { UnsupportedFilter, type Verdict } from "./unsupported"
@@ -60,6 +60,14 @@ export class GuardedEngine implements VimEngine {
 
   visualSelection(): Selection | undefined {
     return this.inner.visualSelection?.()
+  }
+
+  blockSpans(): readonly Span[] {
+    return this.inner.blockSpans?.() ?? []
+  }
+
+  yankedSpans(): readonly Span[] {
+    return this.inner.yankedSpans?.() ?? []
   }
 
   /** The command line the engine is running, for display. */

@@ -83,6 +83,10 @@ export interface VimEngine {
   select?(selection: Selection, host: HostEditor): void
   /** What the host should paint as selected while a visual mode is on (charwise and linewise), in encoded units. The head is the caret end. */
   visualSelection?(): Selection | undefined
+  /** The spans of a visual block selection, one per line, in encoded units. Empty outside visual block. A native selection cannot hold them. */
+  blockSpans?(): readonly Span[]
+  /** The spans the last key yanked when it ended in normal mode, in encoded units. Empty after any other key. */
+  yankedSpans?(): readonly Span[]
   /** The command line being typed, if the engine runs one. While it is open the engine gets every key. */
   commandLine?(): CommandLineView | undefined
   /** The editor lost focus. */
