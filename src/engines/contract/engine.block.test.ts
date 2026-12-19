@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest"
-import { createRig } from "../../testing/rig"
+import { PATHS, type ReadableHost } from "../../testing/paths"
+import type { Rig } from "../../testing/rig"
 
-describe("engine", () => {
+describe.each(PATHS)("engine through the %s", (_path, createRig) => {
 
   const TEXT = "abcd\nefgh\nijkl"
 

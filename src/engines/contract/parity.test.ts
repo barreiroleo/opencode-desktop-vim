@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest"
 import { hasNvim, runNvim } from "../../testing/nvim-reference"
+import { createControllerRig } from "../../testing/controller-rig"
 import { createRig } from "../../testing/rig"
 
 /**
@@ -227,13 +228,19 @@ const KNOWN_FAILURES = new Set([
 
 const usesUndo = (keys: string) => keys.includes("u") || keys.includes("<C-r>")
 
-describe.skipIf(!hasNvim)("Neovim parity", () => {
+/** The engine straight over a host, and behind the KeyController over a model of the Rune composer. */
+const PATHS = [
+  ["engine", createRig],
+  ["key controller", createControllerRig],
+] as const
+
+describe.skipIf(!hasNvim).each(PATHS)("Neovim parity through the %s", (_path, makeRig) => {
   for (const [group, cases] of Object.entries(CASES)) {
     describe(group, () => {
       it.each(cases)("%j %s", async (text, keys) => {
         const run = async () => {
           const reference = runNvim(text, keys)
-          const rig = createRig(text)
+          const rig = makeRig(text)
           await rig.press(keys)
           const { text: encoded, cursor } = rig.host.snapshot()
           const lines = encoded.slice(0, cursor).split("\n")
