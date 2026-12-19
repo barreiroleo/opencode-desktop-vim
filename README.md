@@ -1,7 +1,7 @@
 # opencode-desktop-vim
 
 > [!NOTE]
-> This plugin for the Electron-based OpenCode Desktop is being rewritten as a Psychoscript plugin for the new OpenCode Desktop plugin runtime, Rune. The rewrite lives on the [`dev` branch](https://github.com/barreiroleo/opencode-desktop-vim/tree/dev). `master` keeps the Electron version and remains the default branch.
+> This plugin for the Electron-based OpenCode Desktop is being rewritten as a Psychoscript plugin for the new OpenCode Desktop plugin runtime, Rune. The rewrite lives on the `rune` branch. `master` keeps the Electron version and remains the default branch.
 
 Vim editing for the prompt of OpenCode Desktop. It has normal, insert and visual modes (character, line and block), operators, text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search. The Vim behaviour comes from [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
 
@@ -142,9 +142,9 @@ The workflow in `.github/workflows/compat.yml` runs daily and on each push to `m
 
 Source layout:
 
-- `src/core` has key routing and the guard in front of the engine. It has no DOM. The engine sits behind the ports in `src/core/ports.ts`, so it can be swapped.
+- `src/core` has key routing, the guard in front of the engine and the host-neutral `KeyController`, which answers one key with a `KeyResult` (`src/core/key-result.ts`) and has no DOM. The engine sits behind the ports in `src/core/ports.ts`, so it can be swapped.
 - `src/engines/cmvim` adapts the Vim engine. It runs it over a CM5 shim of the composer text. Corrections use the public Vim API (`defineOperator`, `defineMotion`) and never patch the library.
-- `src/hosts` talks to the composer's DOM. Each grapheme and each mention pill is one text unit. Edits go through `execCommand` to keep native undo and the app's input parsing.
+- `src/hosts` talks to the composer's DOM, including `VimController`, the Electron key controller. Each grapheme and each mention pill is one text unit. Edits go through `execCommand` to keep native undo and the app's input parsing.
 - `src/ui` has the caret, mode border, mode text, command-line bar and status bar.
 - `src/clipboard` reads the clipboard through the main process, because windows cannot read it.
 
