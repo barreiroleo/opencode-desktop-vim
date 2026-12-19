@@ -13,7 +13,7 @@ export function vimName(Vim: Vim, key: Key, insertMode: boolean): string | undef
   if (key.ctrl && key.key === "[") return "<Esc>"
   const motion = key.ctrl && !insertMode ? CTRL_MOTIONS[key.key] : undefined
   if (motion) return motion
-  return Vim.vimKeyFromEvent({ key: key.key, ctrlKey: key.ctrl, altKey: false, metaKey: false, shiftKey: key.shift } as KeyboardEvent)
+  return Vim.vimKeyFromEvent({ key: key.key, ctrlKey: key.ctrl, altKey: false, metaKey: false, shiftKey: key.shift } as Parameters<Vim["vimKeyFromEvent"]>[0])
 }
 
 /** Alt+character types nothing in normal mode, so the engine consumes it. In insert mode the app gets it. */

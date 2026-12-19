@@ -98,6 +98,7 @@ function matchers(actual: any, negated: boolean) {
       check(threw, "expected a throw")
     },
     toHaveBeenCalled: () => check(actual.calls.length > 0, "expected a call"),
+    toHaveBeenCalledTimes: (n: number) => check(actual.calls.length === n, `expected ${n} calls, got ${actual.calls.length}`),
   }
 }
 

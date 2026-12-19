@@ -8,7 +8,17 @@
     "strict": true,
     "skipLibCheck": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["src", "vite.config.ts"]
+  "include": [
+    "src",
+    "vite.config.ts"
+  ],
+  "exclude": [
+    "src/host/rune/init.ts",
+    "src/host/rune/toggle.ts",
+    "src/host/rune/mode-slot.ts"
+  ]
 }

@@ -26,6 +26,12 @@ const commands = {
  * The CodeMirror constructor statics that `initVim` expects. The core only reads them, so the type is loose:
  * the shim is a plain object, not a CodeMirror 5 editor.
  */
+/** The only parts of a DOM event that vim.js touches, so this file needs no DOM types. */
+interface EventLike {
+  preventDefault?(): void
+  stopPropagation?(): void
+}
+
 export const CM: any = {
   isMac: false,
   Pos,
@@ -34,8 +40,8 @@ export const CM: any = {
   isWordChar,
   addClass() {},
   rmClass() {},
-  e_preventDefault: (e: Event) => e?.preventDefault?.(),
-  e_stop: (e: Event) => {
+  e_preventDefault: (e: EventLike) => e?.preventDefault?.(),
+  e_stop: (e: EventLike) => {
     e?.preventDefault?.()
     e?.stopPropagation?.()
   },
