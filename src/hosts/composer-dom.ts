@@ -1,5 +1,5 @@
 import type { HostCommand, HostEditor, Selection, Snapshot } from "../core/ports"
-import { Codec } from "./codec"
+import { Codec } from "../core/codec"
 import { caretPoint, offsetOfPoint, planRange, readModel, type Model, type Point } from "./offsets"
 import { reveal, scrollViewport, unitRect } from "./viewport"
 

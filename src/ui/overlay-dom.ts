@@ -1,5 +1,5 @@
 import type { Mode, Overlay, Span } from "../core/ports"
-import { Codec } from "../hosts/codec"
+import { Codec } from "../core/codec"
 import { planRange, readModel, type Model } from "../hosts/offsets"
 import { scrollViewport, unitRect } from "../hosts/viewport"
 import { blockWidth, characterWidth } from "./caret-width"

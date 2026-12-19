@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from "vitest"
-import { Codec } from "./codec"
+import { Codec } from "../core/codec"
 import { offsetOfPoint, planRange, readModel, caretPoint } from "./offsets"
 
 let editor: HTMLElement

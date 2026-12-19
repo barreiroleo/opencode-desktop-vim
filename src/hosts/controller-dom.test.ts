@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from "vitest"
-import { ComposerDomEditor } from "../hosts/composer-dom"
-import { VimController } from "./controller"
-import type { HostEditor, Key, Mode, Selection, VimEngine } from "./ports"
+import { ComposerDomEditor } from "./composer-dom"
+import { VimController } from "./controller-dom"
+import type { HostEditor, Key, Mode, Selection, VimEngine } from "../core/ports"
 
 class FakeEngine implements VimEngine {
   current: Mode = "normal"

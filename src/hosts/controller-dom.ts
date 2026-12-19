@@ -1,8 +1,8 @@
-import { ComposerDomEditor, isHostEditing, isSynthetic } from "../hosts/composer-dom"
-import { muteSpellcheck, restoreSpellcheck } from "../hosts/spellcheck"
-import { CompositionGuard } from "./composition-guard"
-import { routeKey } from "./key-policy"
-import type { Key, Mode, VimEngine } from "./ports"
+import { ComposerDomEditor, isHostEditing, isSynthetic } from "./composer-dom"
+import { muteSpellcheck, restoreSpellcheck } from "./spellcheck"
+import { CompositionGuard } from "../core/composition-guard"
+import { routeKey } from "../core/key-policy"
+import type { Key, Mode, VimEngine } from "../core/ports"
 
 export const EDITOR_SELECTOR = '[data-component="composer-editor"]'
 

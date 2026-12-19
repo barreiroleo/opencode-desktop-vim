@@ -1,4 +1,4 @@
-import { Codec, graphemes } from "./codec"
+import { Codec, graphemes } from "../core/codec"
 
 const ZWSP = "​"
 

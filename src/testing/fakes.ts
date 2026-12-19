@@ -1,5 +1,5 @@
 import type { Clipboard, HostCommand, HostEditor, Key, Mode, Overlay, Selection, Snapshot, Span } from "../core/ports"
-import { Codec } from "../hosts/codec"
+import { Codec } from "../core/codec"
 
 /** In-memory HostEditor: encoded text, a cursor and one undo step per replace (typing coalesces into one). */
 export class FakeHost implements HostEditor {

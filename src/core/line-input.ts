@@ -1,4 +1,4 @@
-import { graphemes } from "../hosts/codec"
+import { graphemes } from "./codec"
 import type { Key } from "./ports"
 
 /** What a key did to the line. `empty` is Backspace on an empty line, which Vim answers by closing it. */
