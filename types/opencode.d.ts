@@ -1,4 +1,4 @@
-// Fork contract 1.24 (composer-keys): copied unmodified from packages/desktop/plugins/opencode.d.ts of the opencode fork at 9d6d6fe953,
+// Fork contract 1.24 (composer-keys): copied unmodified from packages/desktop/plugins/opencode.d.ts of the opencode fork at c4c3c997d7,
 // branch feat/composer-decorations. It is generated there, so do not edit it here. It declares the Psychoscript globals
 // (require, module, console, task) and so it is only included by tsconfig.rune.json, never by the Node tsconfig.
 // OpenCode plugin contract 1.24: TypeScript ambient declarations for Psychoscript JS plugins.
