@@ -20,7 +20,7 @@ interface ModeSlot {
 
 /**
  * The mode name (and the keys waiting for more) at the right end of the composer toolbar, coloured by mode.
- * TODO: `composer.modeBorder`, `statusBar` and the command line need slots and decorations the fork does not have yet.
+ * TODO(phase 10): `composer.modeBorder` needs a decoration the fork does not have yet.
  */
 export function registerModeSlot(ctx: WindowContext, { changed, enabled, view, config, ui = require("@opencode/ui") }: ModeSlot): void {
   if (!config.composer.modeIndicator) return

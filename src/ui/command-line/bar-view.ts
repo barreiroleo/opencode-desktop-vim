@@ -1,5 +1,5 @@
 import type { StatusView } from "../../core/status"
-import type { LineView } from "../line-parts"
+import type { LineView } from "../line-view"
 
 export type BarView = Exclude<LineView, { kind: "mode" }>
 

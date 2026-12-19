@@ -20,6 +20,9 @@
     "src/host/rune/init.ts",
     "src/host/rune/toggle.ts",
     "src/host/rune/mode-slot.ts",
-    "src/host/rune/mode-slot.test.ts"
+    "src/host/rune/mode-slot.test.ts",
+    "src/host/rune/line-nodes.ts",
+    "src/host/rune/line-slot.ts",
+    "src/host/rune/line-slot.test.ts"
   ]
 }

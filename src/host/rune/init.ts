@@ -10,6 +10,7 @@ import { createKeyHandler } from "./key-handler"
 import { readPrefs } from "./prefs"
 import { registerToggle } from "./toggle"
 import { registerModeSlot } from "./mode-slot"
+import { registerLineSlots } from "./line-slot"
 
 const plugin = require("@opencode/plugin")
 
@@ -57,4 +58,5 @@ export = plugin.defineWindow((ctx: WindowContext) => {
 
   registerToggle(ctx, { prefs, enabled })
   registerModeSlot(ctx, { changed, enabled, view: () => status.current, config })
+  registerLineSlots(ctx, { changed, enabled, view: () => status.current, config })
 })
