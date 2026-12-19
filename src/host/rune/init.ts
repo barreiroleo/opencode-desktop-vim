@@ -52,6 +52,8 @@ export = plugin.defineWindow((ctx: WindowContext) => {
   const reset = () => controller.reset()
   ctx.GetService("Sessions").RoutedChanged.Connect(reset)
   ctx.GetService("App").RouteChanged.Connect(reset)
+  // Losing the composer cancels a pending command and a visual selection, as blur did in the DOM host.
+  Composer.FocusChanged.Connect((focused) => focused || controller.blur())
 
   registerToggle(ctx, { prefs, enabled })
   registerModeSlot(ctx, { changed, enabled, view: () => status.current, config })
