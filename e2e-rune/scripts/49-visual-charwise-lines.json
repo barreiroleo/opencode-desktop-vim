@@ -1,0 +1,38 @@
+{
+ "events": [
+  {
+   "t": 0.3,
+   "type": "tap",
+   "key": "prompt"
+  },
+  {
+   "t": 0.6,
+   "type": "type",
+   "text": "ab",
+   "every": 0.06
+  },
+  {
+   "t": 0.97,
+   "type": "key",
+   "name": "Enter",
+   "shift": true
+  },
+  {
+   "t": 1.22,
+   "type": "type",
+   "text": "cd",
+   "every": 0.06
+  },
+  {
+   "t": 1.59,
+   "type": "key",
+   "name": "Escape"
+  },
+  {
+   "t": 1.84,
+   "type": "type",
+   "text": "ggvjd",
+   "every": 0.06
+  }
+ ]
+}

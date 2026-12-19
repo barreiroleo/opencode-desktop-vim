@@ -350,5 +350,53 @@
   "expect": {
    "barMessage": "?foo W [2/2]"
   }
+ },
+ {
+  "name": "44-yank-note-chars",
+  "scene": "session",
+  "at": 2.39,
+  "expect": {
+   "barMessage": "6 chars yanked"
+  }
+ },
+ {
+  "name": "45-yank-note-lines",
+  "scene": "session",
+  "at": 2.97,
+  "expect": {
+   "barMessage": "2 lines yanked"
+  }
+ },
+ {
+  "name": "46-visual-line-delete",
+  "scene": "session",
+  "at": 4.81,
+  "expect": {
+   "text": "three"
+  }
+ },
+ {
+  "name": "47-visual-line-keeps-selection",
+  "scene": "session",
+  "at": 4.93,
+  "expect": {
+   "text": "three"
+  }
+ },
+ {
+  "name": "48-visual-backward-extend",
+  "scene": "session",
+  "at": 3.81,
+  "expect": {
+   "text": "hello wo"
+  }
+ },
+ {
+  "name": "49-visual-charwise-lines",
+  "scene": "session",
+  "at": 3.89,
+  "expect": {
+   "text": "d"
+  }
  }
 ]

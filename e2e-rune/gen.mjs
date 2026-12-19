@@ -63,6 +63,12 @@ const scenarios = [
   { name: "41-search-count", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0/foo", ENTER], expect: { barMessage: "/foo [1/2]" }, settle: 0.6 },
   { name: "42-search-wrap", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0/foo", ENTER, "nn"], expect: { barMessage: "/foo W [1/2]" }, settle: 0.6 },
   { name: "43-search-backward-wrap", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0?foo", ENTER], expect: { barMessage: "?foo W [2/2]" }, settle: 0.6 },
+  { name: "44-yank-note-chars", steps: ["hello world", ESC, "0yw"], expect: { barMessage: "6 chars yanked" }, settle: 0.2 },
+  { name: "45-yank-note-lines", steps: ["a", SHIFT_ENTER, "b", SHIFT_ENTER, "c", ESC, "ggyj"], expect: { barMessage: "2 lines yanked" }, settle: 0.2 },
+  { name: "46-visual-line-delete", steps: ["one", SHIFT_ENTER, "two", SHIFT_ENTER, "three", ESC, "ggVjd"], expect: { text: "three" } },
+  { name: "47-visual-line-keeps-selection", steps: ["one", SHIFT_ENTER, "two", SHIFT_ENTER, "three", ESC, "ggVjjkd"], expect: { text: "three" } },
+  { name: "48-visual-backward-extend", steps: ["hello world", ESC, "$vhhd"], expect: { text: "hello wo" } },
+  { name: "49-visual-charwise-lines", steps: ["ab", SHIFT_ENTER, "cd", ESC, "ggvjd"], expect: { text: "d" } },
 ]
 
 const TAP = { t: 0.3, type: "tap", key: "prompt" }
