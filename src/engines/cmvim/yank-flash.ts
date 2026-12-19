@@ -5,14 +5,16 @@ import { YankFlash, type Schedule } from "../../core/yank-flash"
 export class CmYankFlash {
   readonly flash: YankFlash
   private yanked: Span[] = []
+  private note_ = ""
 
   constructor(onEnd: () => void, schedule?: Schedule) {
     this.flash = new YankFlash(onEnd, schedule)
   }
 
   /** The spans a yank copied. They flash once the key has been applied. */
-  note(spans: Span[]) {
+  note(spans: Span[], note: string) {
     this.yanked = spans
+    this.note_ = note
   }
 
   /** Before a key runs. */
@@ -20,9 +22,11 @@ export class CmYankFlash {
     this.yanked = []
   }
 
-  /** After a key ran: starts the flash if it was a yank. */
-  after() {
+  /** After a key ran: starts the flash if it was a yank, and answers with the yank's note. */
+  after(): string | undefined {
+    const note = this.yanked.length ? this.note_ : undefined
     if (this.yanked.length) this.flash.start(this.yanked)
     this.yanked = []
+    return note
   }
 }

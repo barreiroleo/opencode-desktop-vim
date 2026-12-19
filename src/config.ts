@@ -7,9 +7,11 @@ export interface VimConfig {
   }
   /** A window-wide bar at the bottom with the mode, which also takes the command line and messages. */
   statusBar: boolean
+  /** A brief "3 lines yanked" message after a yank, where the old DOM version flashed the range. */
+  yankFlash: boolean
 }
 
-const DEFAULTS: VimConfig = { composer: { modeIndicator: true, modeBorder: true }, statusBar: false }
+const DEFAULTS: VimConfig = { composer: { modeIndicator: true, modeBorder: true }, statusBar: false, yankFlash: true }
 
 type Warn = (message: string) => void
 
@@ -39,5 +41,6 @@ export function readConfig(options: unknown, warn: Warn = console.warn): VimConf
   return {
     composer: readComposer(source.composer, warn),
     statusBar: readFlag(source, "statusBar", DEFAULTS.statusBar, warn, ""),
+    yankFlash: readFlag(source, "yankFlash", DEFAULTS.yankFlash, warn, ""),
   }
 }

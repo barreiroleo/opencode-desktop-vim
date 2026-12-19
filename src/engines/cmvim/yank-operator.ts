@@ -16,11 +16,18 @@ function yankMessage(text: string, linewise: boolean, register: string | undefin
   return `${lines} lines yanked${register ? ` into "${register}` : ""}`
 }
 
+/** The brief note a yank leaves, in the wording of Neovim's report ("3 lines yanked") but shown for every yank. */
+export function yankNote(text: string, linewise: boolean): string {
+  const lines = text.split("\n").length - (text.endsWith("\n") ? 1 : 0)
+  if (linewise || lines > 1) return `${lines} ${lines === 1 ? "line" : "lines"} yanked`
+  return `${text.length} ${text.length === 1 ? "char" : "chars"} yanked`
+}
+
 /** The yank operator of the core never moves the caret back to the start of what it yanked, which Neovim does. */
 export class YankOperator {
   private textObject = false
 
-  constructor(private readonly onYank: (spans: Span[]) => void) {}
+  constructor(private readonly onYank: (spans: Span[], note: string) => void) {}
 
   /** Before a key: `ip`, `a(` and the like leave the caret in the first column of their start, motions in the column they reach. */
   before(session: CmSession) {
@@ -34,7 +41,7 @@ export class YankOperator {
       const vim = shim.state.vim!
       const text = shim.getSelection()
       Vim.getRegisterController().pushText(args.registerName, "yank", text, args.linewise, vim.visualBlock)
-      this.onYank(this.spans(shim, ranges))
+      this.onYank(this.spans(shim, ranges), yankNote(text, !!args.linewise))
       const message = yankMessage(text, !!args.linewise, args.registerName ?? undefined)
       if (message) shim.hooks.notify(message)
       return this.caret(shim, !!args.linewise, ranges, oldAnchor, newHead)

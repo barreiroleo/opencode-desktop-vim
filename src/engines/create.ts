@@ -6,6 +6,7 @@ export interface EngineDeps {
   overlay: Overlay
   defaultMode: Mode
   onMessage?: (message: string) => void
+  onYank?: (note: string) => void
 }
 
 export function createEngine(deps: EngineDeps): VimEngine {

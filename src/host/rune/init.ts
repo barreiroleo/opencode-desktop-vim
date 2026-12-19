@@ -4,6 +4,7 @@ import { GuardedEngine } from "../../core/guard"
 import { KeyController } from "../../core/key-controller"
 import { StatusLine } from "../../core/status"
 import type { Overlay } from "../../core/ports"
+import { YANK_NOTE_MS } from "../../core/yank-flash"
 import { createClipboard } from "./clipboard"
 import { applyDeferred } from "./deferred"
 import { createKeyHandler } from "./key-handler"
@@ -29,7 +30,8 @@ export = plugin.defineWindow((ctx: WindowContext) => {
 
   const status = new StatusLine(DEFAULT_MODE, () => changed.Fire())
   const clipboard = createClipboard(System)
-  const inner = createEngine({ clipboard, overlay: NO_OVERLAY, defaultMode: DEFAULT_MODE, onMessage: (text) => status.message(text) })
+  const onYank = config.yankFlash ? (note: string) => status.message(note, YANK_NOTE_MS) : undefined
+  const inner = createEngine({ clipboard, overlay: NO_OVERLAY, defaultMode: DEFAULT_MODE, onMessage: (text) => status.message(text), onYank })
   const engine = new GuardedEngine({ inner, clipboard, feedback: status })
   const controller = new KeyController({
     engine,

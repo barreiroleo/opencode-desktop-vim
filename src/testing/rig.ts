@@ -19,6 +19,7 @@ export interface EngineDeps {
   overlay: FakeOverlay
   defaultMode: Mode
   onMessage?: (message: string) => void
+  onYank?: (note: string) => void
 }
 
 export type EngineFactory = (deps: EngineDeps) => VimEngine
@@ -32,6 +33,8 @@ export interface RigOptions {
   cursor?: number
   /** Messages the engine shows in its status line. */
   onMessage?: (message: string) => void
+  /** The brief note a yank leaves. */
+  onYank?: (note: string) => void
 }
 
 export const flush = async (ticks = 5) => {
@@ -56,7 +59,7 @@ export function createRig(text = "", options: RigOptions = {}): Rig {
   const host = new FakeHost(text, options.cursor ?? 0)
   const clipboard = new FakeClipboard()
   const overlay = new FakeOverlay()
-  const engine = (options.engine ?? cmvimFactory)({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage })
+  const engine = (options.engine ?? cmvimFactory)({ clipboard, overlay, defaultMode: options.mode ?? "normal", onMessage: options.onMessage, onYank: options.onYank })
   engine.focus(host)
   const passed: string[] = []
   const press = createPress(engine, host, passed)

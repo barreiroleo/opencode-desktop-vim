@@ -2,6 +2,9 @@ import type { Span } from "./ports"
 
 export const YANK_FLASH_MS = 250
 
+/** How long a host without a range highlight shows the note of a yank. */
+export const YANK_NOTE_MS = 800
+
 export type Schedule = (fn: () => void, ms: number) => () => void
 
 const defaultSchedule: Schedule = (fn, ms) => {

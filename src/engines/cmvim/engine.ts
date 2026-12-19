@@ -23,6 +23,8 @@ export interface CmVimDeps {
   defaultMode?: Mode
   /** Messages the core would show in its status bar, such as search misses and ex errors. */
   onMessage?: (message: string) => void
+  /** A brief note for a yank that ended in normal mode ("3 lines yanked"), the host's stand-in for flashing the range. */
+  onYank?: (note: string) => void
   /** Times the yank flash. Defaults to setTimeout. */
   schedule?: Schedule
 }
@@ -48,7 +50,7 @@ export class CmVimEngine implements VimEngine {
   constructor(private readonly deps: CmVimDeps) {
     this.bridge = new ClipboardBridge(deps.clipboard)
     this.yankFlash = new CmYankFlash(() => this.redraw(), deps.schedule)
-    this.yank = new YankOperator((spans) => this.yankFlash.note(spans))
+    this.yank = new YankOperator((spans, note) => this.yankFlash.note(spans, note))
     this.dialogs = new DialogHost({
       operate: (fn) => this.operate(fn),
       notify: (message) => this.say(message),
@@ -232,7 +234,9 @@ export class CmVimEngine implements VimEngine {
     const { edit, before } = this.session.applyTo(host)
     this.bridge.flush(host)
     this.typing.track(this.session, edit ? before : undefined)
-    this.yankFlash.after()
+    const note = this.yankFlash.after()
+    // A yank that already said something ("3 lines yanked" into a register) keeps that message.
+    if (note && !this.said && this.session.mode() === "normal") this.deps.onYank?.(note)
     this.redraw()
   }
 

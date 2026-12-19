@@ -67,10 +67,10 @@ export class StatusLine implements Feedback {
     this.update({ commandLine: view })
   }
 
-  message(text: string) {
+  message(text: string, ms = MESSAGE_MS) {
     this.cancelMessage?.()
     this.update({ message: text })
-    this.cancelMessage = this.schedule(() => this.update({ message: "" }), MESSAGE_MS)
+    this.cancelMessage = this.schedule(() => this.update({ message: "" }), ms)
   }
 
   dispose() {

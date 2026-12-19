@@ -30,6 +30,14 @@ describe("StatusLine", () => {
     expect(status.current.message).toBe("")
   })
 
+  it("clears a message that asks for a shorter time sooner", () => {
+    const { status, timers } = make()
+    status.message("3 lines yanked", 800)
+    expect(timers.at(-1)!.ms).toBe(800)
+    timers.at(-1)!.fn()
+    expect(status.current.message).toBe("")
+  })
+
   it("publishes the command line, and opening one clears the message", () => {
     const { status, timers } = make()
     status.message("Pattern not found: x")
