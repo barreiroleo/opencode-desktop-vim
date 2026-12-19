@@ -132,6 +132,9 @@ npm run watch       # rebuilds on change
 npm run typecheck
 npm test
 npm run e2e         # tests in the real app
+npm run build:engine-bundle      # engine and core for Psychoscript, in dist/engine-bundle.cjs
+npm run check:psychoscript       # scans for constructs Psychoscript rejects
+scripts/run-psychoscript-suite.sh # runs the host-neutral tests in Psychoscript (needs cargo)
 ```
 
 The Neovim parity tests need `nvim` on the PATH and skip themselves without it. The real-app tests need a Desktop dev build, described in [e2e/README.md](e2e/README.md). Stable Desktop opens no debugging port, so automated tests cannot use it.
@@ -143,7 +146,7 @@ The workflow in `.github/workflows/compat.yml` runs daily and on each push to `m
 Source layout:
 
 - `src/core` has key routing, the guard in front of the engine and the host-neutral `KeyController`, which answers one key with a `KeyResult` (`src/core/key-result.ts`) and has no DOM. The engine sits behind the ports in `src/core/ports.ts`, so it can be swapped.
-- `src/engines/cmvim` adapts the Vim engine. It runs it over a CM5 shim of the composer text. Corrections use the public Vim API (`defineOperator`, `defineMotion`) and never patch the library.
+- `src/engines/cmvim` adapts the Vim engine. It runs it over a CM5 shim of the composer text. Corrections use the public Vim API (`defineOperator`, `defineMotion`). The Electron build uses the library as shipped. The Psychoscript bundle patches `vim.js` at build time, see [docs/psychoscript.md](docs/psychoscript.md).
 - `src/hosts` talks to the composer's DOM, including `VimController`, the Electron key controller. Each grapheme and each mention pill is one text unit. Edits go through `execCommand` to keep native undo and the app's input parsing.
 - `src/ui` has the caret, mode border, mode text, command-line bar and status bar.
 - `src/clipboard` reads the clipboard through the main process, because windows cannot read it.
