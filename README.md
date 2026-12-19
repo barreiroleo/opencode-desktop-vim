@@ -1,7 +1,7 @@
 # opencode-desktop-vim
 
 > [!NOTE]
-> This plugin for the Electron-based OpenCode Desktop is being rewritten as a Psychoscript plugin for the new OpenCode Desktop plugin runtime, Rune. The rewrite lives on the [`dev` branch](https://github.com/barreiroleo/opencode-desktop-vim/tree/dev). `master` keeps the Electron version and remains the default branch.
+> This plugin for the Electron-based OpenCode Desktop is being rewritten as a Psychoscript plugin for the new OpenCode Desktop plugin runtime, Rune. The rewrite lives on the [`rune` branch](https://github.com/barreiroleo/opencode-desktop-vim/tree/rune). `master` keeps the Electron version and remains the default branch.
 
 Vim editing for the prompt of OpenCode Desktop. It has normal, insert and visual modes (character, line and block), operators, text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search. The Vim behaviour comes from [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
 
