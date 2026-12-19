@@ -13,6 +13,7 @@ import { writeFileSync } from "node:fs"
 const ESC = { key: "Escape" }
 const ENTER = { key: "Enter" }
 const SHIFT_ENTER = { key: "Enter", shift: true }
+const SHIFT_LEFT = { key: "Left", shift: true }
 
 const scenarios = [
   { name: "01-delete-char", steps: ["hola mundo", ESC, "0x"], expect: { text: "ola mundo" } },
@@ -29,6 +30,17 @@ const scenarios = [
   { name: "12-enter-submits", steps: ["hi", ESC, ENTER], expect: { submitted: "hi" } },
   { name: "13-escape-once", scene: "streaming", steps: ["hi", ESC], expect: { absent: "Interrupted" } },
   { name: "14-escape-twice", scene: "streaming", steps: ["hi", ESC, ESC], expect: { contains: "Interrupted" } },
+  { name: "15-backward-visual", steps: ["hello world", ESC, "$vhd"], expect: { text: "hello wor" } },
+  { name: "16-native-backward-selection", steps: ["abcdef", ESC, SHIFT_LEFT, SHIFT_LEFT, "d"], expect: { text: "abcf" } },
+  { name: "17-zz-submits", steps: ["hi", ESC, "ZZ"], expect: { submitted: "hi" } },
+  { name: "18-colon-w-submits", steps: ["hi", ESC, ":w", ENTER], expect: { submitted: "hi" }, mayFail: "the command line has no UI yet, so only the result is checked" },
+  { name: "19-put-undo-one-step", steps: ["abc", ESC, "yyp", "u"], expect: { text: "abc" }, mayFail: "p reads the clipboard asynchronously and applies the text with ReplaceRanges" },
+  { name: "20-history-prev", steps: ["one", ESC, ENTER, "itwo", ESC, ENTER, "k"], expect: { text: "two" }, mayFail: "depends on the headless history store" },
+  { name: "21-history-prev-twice", steps: ["one", ESC, ENTER, "itwo", ESC, ENTER, "kk"], expect: { text: "one" }, mayFail: "depends on the headless history store" },
+  { name: "22-history-next", steps: ["one", ESC, ENTER, "itwo", ESC, ENTER, "kkj"], expect: { text: "two" }, mayFail: "depends on the headless history store" },
+  { name: "23-pill-x", steps: ["@", ENTER, "there", ESC, "0x"], expect: { text: " there" } },
+  { name: "24-pill-dw", steps: ["@", ENTER, "there", ESC, "0dw"], expect: { text: "there" } },
+  { name: "25-popover-enter-accepts", steps: ["hi @", ENTER], expect: { text: "hi @opencode " } },
 ]
 
 const TAP = { t: 0.3, type: "tap", key: "prompt" }

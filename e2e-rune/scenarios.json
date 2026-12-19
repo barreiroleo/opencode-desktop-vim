@@ -113,5 +113,98 @@
   "expect": {
    "contains": "Interrupted"
   }
+ },
+ {
+  "name": "15-backward-visual",
+  "scene": "session",
+  "at": 3.75,
+  "expect": {
+   "text": "hello wor"
+  }
+ },
+ {
+  "name": "16-native-backward-selection",
+  "scene": "session",
+  "at": 3.77,
+  "expect": {
+   "text": "abcf"
+  }
+ },
+ {
+  "name": "17-zz-submits",
+  "scene": "session",
+  "at": 3.09,
+  "expect": {
+   "submitted": "hi"
+  }
+ },
+ {
+  "name": "18-colon-w-submits",
+  "scene": "session",
+  "at": 3.34,
+  "expect": {
+   "submitted": "hi"
+  },
+  "mayFail": "the command line has no UI yet, so only the result is checked"
+ },
+ {
+  "name": "19-put-undo-one-step",
+  "scene": "session",
+  "at": 3.52,
+  "expect": {
+   "text": "abc"
+  },
+  "mayFail": "p reads the clipboard asynchronously and applies the text with ReplaceRanges"
+ },
+ {
+  "name": "20-history-prev",
+  "scene": "session",
+  "at": 4.33,
+  "expect": {
+   "text": "two"
+  },
+  "mayFail": "depends on the headless history store"
+ },
+ {
+  "name": "21-history-prev-twice",
+  "scene": "session",
+  "at": 4.39,
+  "expect": {
+   "text": "one"
+  },
+  "mayFail": "depends on the headless history store"
+ },
+ {
+  "name": "22-history-next",
+  "scene": "session",
+  "at": 4.45,
+  "expect": {
+   "text": "two"
+  },
+  "mayFail": "depends on the headless history store"
+ },
+ {
+  "name": "23-pill-x",
+  "scene": "session",
+  "at": 3.83,
+  "expect": {
+   "text": " there"
+  }
+ },
+ {
+  "name": "24-pill-dw",
+  "scene": "session",
+  "at": 3.89,
+  "expect": {
+   "text": "there"
+  }
+ },
+ {
+  "name": "25-popover-enter-accepts",
+  "scene": "session",
+  "at": 2.84,
+  "expect": {
+   "text": "hi @opencode "
+  }
  }
 ]

@@ -56,15 +56,29 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 12-enter-submits | `hi<Esc><CR>` | prompt empty, `hi` on screen as a sent message |
 | 13-escape-once (scene `streaming`) | `hi<Esc>` | no `Interrupted` (the first Esc only leaves insert mode) |
 | 14-escape-twice (scene `streaming`) | `hi<Esc><Esc>` | `Interrupted` (the second Esc passes to the app) |
+| 15-backward-visual | `hello world<Esc>$vhd` | `hello wor` (the selection grows backwards over `ld`) |
+| 16-native-backward-selection | `abcdef<Esc>`, Shift+Left twice, `d` | `abcf` (the native selection `de`, anchor after focus, becomes the visual selection) |
+| 17-zz-submits | `hi<Esc>ZZ` | prompt empty, `hi` sent (`action: "submit"`) |
+| 18-colon-w-submits (may fail) | `hi<Esc>:w<CR>` | prompt empty, `hi` sent (the command line has no UI yet) |
+| 19-put-undo-one-step (may fail) | `abc<Esc>yyp` then `u` | `abc` (one `u` undoes the late `ReplaceRanges` put) |
+| 20-history-prev (may fail) | `one<Esc><CR>itwo<Esc><CR>k` | `two` (`historyPrev` on the empty prompt) |
+| 21-history-prev-twice (may fail) | same, then `kk` | `one` (`k` keeps browsing the recalled entry) |
+| 22-history-next (may fail) | same, then `kkj` | `two` |
+| 23-pill-x | `@<CR>there<Esc>0x` | ` there` (Enter turns `@` into the `@opencode` pill, `x` removes it whole, leaving the space) |
+| 24-pill-dw | `@<CR>there<Esc>0dw` | `there` (`dw` removes the pill and the space after it) |
+| 25-popover-enter-accepts | `hi @<CR>` | `hi @opencode ` (the `@` popover is open, so Enter goes to the app) |
 
 Why the "may fail" ones can fail:
 
 - **03**: `u` goes back over the change and the text typed after it by emitting as many `undo` ops as the host's `UndoDepth()` says. It depends on how the host groups typed text into undo steps. If it fails, the prompt shows `hello foo` (nothing undone) or `hello wor` style leftovers.
-- **08**: `p` reads the clipboard with `System.ClipboardTextAsync()`, which needs `clipboard-read` (the dev tier has it) and a clipboard in the headless session. The edit arrives after the key, so it is applied with `Composer.SetText` (`src/host/rune/deferred.ts`), not as an undo step. If the clipboard is empty, the prompt stays `abc`.
+- **08**: `p` reads the clipboard with `System.ClipboardTextAsync()`, which needs `clipboard-read` (the dev tier has it) and a clipboard in the headless session. The edit arrives after the key, so it is applied with `Composer.ReplaceRanges` (`src/host/rune/deferred.ts`), as one undo step that keeps pills. If the clipboard is empty, the prompt stays `abc`.
 - **11**: depends on the slash popover running `/vim` when Enter is pressed. If it fails, look at the `.png`: the prompt would show `/vim` typed and no toggle.
 
 ## Reading a failure
 
 - `$OUT/<name>.log` has the app's output. `grep -i panic` must be empty, and the plugin logs `opencode-desktop-vim: key handler failed` once if it threw (the keys then pass through).
 - `$OUT/<name>.tree.json`: the prompt is the element with `"key": "prompt"` and `"role": "textbox"`, its `text` is the composer.
+- **19**: `u` must undo the whole put with one native undo step.
+- **20-22**: the first Enter must put `one` in the history, and `k` on the empty prompt must recall the latest entry (`action: "historyPrev"`).
+- Not reachable headless: `j`/`k` or Ctrl-N/Ctrl-P moving a suggestion popover in normal mode (`suggestNext`/`suggestPrev`). `Esc` with a popover open goes to the app, which closes it and stays in insert mode, so there is no way to be in normal mode with the popover open. The core tests cover it.
 - Not covered yet: caret, highlights, the mode colour and the command line. Those need decorations the fork does not have.

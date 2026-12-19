@@ -1,0 +1,20 @@
+{
+ "events": [
+  {
+   "t": 0.3,
+   "type": "tap",
+   "key": "prompt"
+  },
+  {
+   "t": 0.6,
+   "type": "type",
+   "text": "hi @",
+   "every": 0.06
+  },
+  {
+   "t": 1.09,
+   "type": "key",
+   "name": "Enter"
+  }
+ ]
+}

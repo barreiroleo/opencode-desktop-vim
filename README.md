@@ -69,6 +69,7 @@ Run `/vim` in the prompt, or "Toggle Vim mode" in the command palette. The choic
 ## Behaviour in OpenCode
 
 - `Esc` in normal mode with nothing pending goes to the app, so it interrupts a running session. In any other state it only cancels the pending command or the mode.
+- `ZZ`, `:w`, `:wq` and `:x` submit the prompt, like `Enter` in normal mode.
 - `Enter` in normal mode submits the prompt. In insert mode it is the app's own `Enter`. In a command line it runs the command.
 - `j` and `k` browse the prompt history while the prompt is empty or shows a recalled entry. With a suggestion popover open, they move its selection.
 - The suggestion popover, IME composition and unrelated `Alt`, `Meta` and `Ctrl` chords pass through to the app.
