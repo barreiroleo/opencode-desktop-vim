@@ -1,0 +1,11 @@
+id = "opencode-desktop-vim"
+name = "Vim mode"
+version = "0.1.2"
+contract = "1.23"
+description = "Vim modal editing in the prompt composer"
+entry = "init.js"
+capabilities = ["composer-keys", "clipboard-read"]
+
+[[stores]]
+name = "prefs"
+scope = "global"

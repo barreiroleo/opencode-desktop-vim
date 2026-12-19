@@ -4,12 +4,14 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./gui-experimental": "./dist/gui-experimental.cjs"
+    "./gui-experimental": "./gui/plugin.toml"
   },
   "scripts": {
-    "build": "vite build",
+    "build": "npm run build:rune && npm run build:electron",
+    "build:electron": "vite build",
+    "build:rune": "node build/rune-plugin.mjs",
     "watch": "vite build --watch",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p e2e",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.rune.json && tsc --noEmit -p e2e",
     "test": "vitest run",
     "e2e": "vitest run --config e2e/vitest.config.ts",
     "build:engine-bundle": "node build/engine-bundle.mjs",
