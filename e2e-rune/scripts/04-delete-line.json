@@ -1,0 +1,50 @@
+{
+ "events": [
+  {
+   "t": 0.3,
+   "type": "tap",
+   "key": "prompt"
+  },
+  {
+   "t": 0.6,
+   "type": "type",
+   "text": "one",
+   "every": 0.06
+  },
+  {
+   "t": 1.03,
+   "type": "key",
+   "name": "Enter",
+   "shift": true
+  },
+  {
+   "t": 1.28,
+   "type": "type",
+   "text": "two",
+   "every": 0.06
+  },
+  {
+   "t": 1.71,
+   "type": "key",
+   "name": "Enter",
+   "shift": true
+  },
+  {
+   "t": 1.96,
+   "type": "type",
+   "text": "three",
+   "every": 0.06
+  },
+  {
+   "t": 2.51,
+   "type": "key",
+   "name": "Escape"
+  },
+  {
+   "t": 2.76,
+   "type": "type",
+   "text": "ggdd",
+   "every": 0.06
+  }
+ ]
+}

@@ -1,0 +1,117 @@
+[
+ {
+  "name": "01-delete-char",
+  "scene": "session",
+  "at": 3.57,
+  "expect": {
+   "text": "ola mundo"
+  }
+ },
+ {
+  "name": "02-change-word",
+  "scene": "session",
+  "at": 4.18,
+  "expect": {
+   "text": "hello foo"
+  }
+ },
+ {
+  "name": "03-undo-change",
+  "scene": "session",
+  "at": 4.49,
+  "expect": {
+   "text": "hello world"
+  },
+  "mayFail": "one `u` must undo the change and the typed text, which needs the host's undo depth"
+ },
+ {
+  "name": "04-delete-line",
+  "scene": "session",
+  "at": 4.75,
+  "expect": {
+   "text": "two\nthree"
+  }
+ },
+ {
+  "name": "05-count-word",
+  "scene": "session",
+  "at": 3.63,
+  "expect": {
+   "text": "a b c  e"
+  }
+ },
+ {
+  "name": "06-change-inner-word",
+  "scene": "session",
+  "at": 4.18,
+  "expect": {
+   "text": "foo XY baz"
+  }
+ },
+ {
+  "name": "07-dot-repeat",
+  "scene": "session",
+  "at": 3.87,
+  "expect": {
+   "text": "three"
+  }
+ },
+ {
+  "name": "08-yank-put-line",
+  "scene": "session",
+  "at": 3.21,
+  "expect": {
+   "text": "abc\nabc"
+  },
+  "mayFail": "p reads the system clipboard asynchronously and applies the text with SetText after the key"
+ },
+ {
+  "name": "09-toggle-case",
+  "scene": "session",
+  "at": 3.33,
+  "expect": {
+   "text": "HEllo"
+  }
+ },
+ {
+  "name": "10-visual-delete",
+  "scene": "session",
+  "at": 3.81,
+  "expect": {
+   "text": "lo world"
+  }
+ },
+ {
+  "name": "11-vim-off",
+  "scene": "session",
+  "at": 3.89,
+  "expect": {
+   "text": "abc0x"
+  },
+  "mayFail": "needs the slash popover to run /vim on Enter"
+ },
+ {
+  "name": "12-enter-submits",
+  "scene": "session",
+  "at": 2.97,
+  "expect": {
+   "submitted": "hi"
+  }
+ },
+ {
+  "name": "13-escape-once",
+  "scene": "streaming",
+  "at": 2.72,
+  "expect": {
+   "absent": "Interrupted"
+  }
+ },
+ {
+  "name": "14-escape-twice",
+  "scene": "streaming",
+  "at": 2.97,
+  "expect": {
+   "contains": "Interrupted"
+  }
+ }
+]
