@@ -1,0 +1,86 @@
+import type { ComposerDecorationRange, ComposerDecorations } from "./key-result"
+import type { Span } from "./ports"
+import { YANK_FLASH_MS, type Schedule } from "./yank-flash"
+
+/** What a key wants painted, as real UTF-16 ranges. */
+export interface DecorationWish {
+  block: boolean
+  visual: readonly Span[]
+  yank: readonly Span[]
+}
+
+const range = (kind: ComposerDecorationRange["kind"]) => ([start, end]: Span): ComposerDecorationRange => ({ start, end, kind })
+
+function build({ block, visual, yank }: DecorationWish): ComposerDecorations {
+  const ranges = [...visual.map(range("visual")), ...yank.map(range("yank"))]
+  const decor: ComposerDecorations = {}
+  if (block) decor.block = true
+  if (ranges.length) decor.ranges = ranges
+  return decor
+}
+
+const same = (a: ComposerDecorations, b: ComposerDecorations) => JSON.stringify(a) === JSON.stringify(b)
+
+const defaultSchedule: Schedule = (fn, ms) => {
+  const timer = setTimeout(fn, ms)
+  return () => clearTimeout(timer)
+}
+
+/**
+ * Remembers what the host paints so each key only sends a change (an absent `decor` leaves it as is), and ends the
+ * yank flash on a timer. `push` is the only way to reach the host outside a key.
+ *
+ * Invariants:
+ * - The host starts with nothing painted, and `clear` leaves nothing painted.
+ * - Every `update` and `clear` cancels the pending flash end, so a timer that fires is always for the latest paint.
+ */
+export class Decorations {
+  private shown: ComposerDecorations = {}
+  private cancel: (() => void) | undefined
+  private generation = 0
+
+  constructor(
+    private readonly push: (decor: ComposerDecorations) => void,
+    private readonly schedule: Schedule = defaultSchedule,
+  ) {}
+
+  /** Records what a key leaves painted. Answers with it for the key's result, or undefined when the host already shows it. */
+  update(wish: DecorationWish): ComposerDecorations | undefined {
+    this.stop()
+    const decor = build(wish)
+    if (wish.yank.length) this.flashEnd(build({ ...wish, yank: [] }))
+    if (same(decor, this.shown)) return undefined
+    this.shown = decor
+    return decor
+  }
+
+  /** Paints this outside a key, such as the caret block when the composer gains focus. */
+  show(wish: DecorationWish) {
+    const decor = this.update(wish)
+    if (decor) this.push(decor)
+  }
+
+  /** Removes everything, for the host to show nothing at all. */
+  clear() {
+    this.stop()
+    if (same(this.shown, {})) return
+    this.shown = {}
+    this.push({})
+  }
+
+  private flashEnd(after: ComposerDecorations) {
+    const token = this.generation
+    this.cancel = this.schedule(() => {
+      if (token !== this.generation) return
+      this.cancel = undefined
+      this.shown = after
+      this.push(after)
+    }, YANK_FLASH_MS)
+  }
+
+  private stop() {
+    this.generation++
+    this.cancel?.()
+    this.cancel = undefined
+  }
+}

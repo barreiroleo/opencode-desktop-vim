@@ -1,6 +1,6 @@
 import type { ComposerAction, ComposerOp, HostView, KeyResult } from "../key-result"
 import { PASS } from "../key-result"
-import type { HostCommand, HostEditor, Selection, Snapshot } from "../ports"
+import type { HostCommand, HostEditor, Selection, Snapshot, Span } from "../ports"
 import { diff16 } from "./diff16"
 import { Shadow } from "./shadow"
 import { UndoLedger, type Travel } from "./undo-ledger"
@@ -85,6 +85,15 @@ export class RecordingHost implements HostEditor {
   /** Whether the key replaced text, flushed or not (undo and redo do not count). */
   get edited(): boolean {
     return this.replaced || this.hull !== undefined
+  }
+
+  /**
+   * Unit spans as real `[start, end)` ranges in UTF-16, empty ones dropped. A unit is a whole grapheme or pill, so a
+   * range never cuts a surrogate pair or a pill. Meaningful only while the key has not changed the text.
+   */
+  realRanges(spans: readonly Span[]): Span[] {
+    const ranges = spans.map(([from, to]) => this.shadow.range(from, to))
+    return ranges.filter(([start, end]) => end > start)
   }
 
   /** The key started a change, or an insert session: one `u` goes back to where it began. */

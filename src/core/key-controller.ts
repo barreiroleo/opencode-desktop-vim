@@ -1,8 +1,10 @@
-import type { HostView, KeyResult } from "./key-result"
+import { Decorations, type DecorationWish } from "./decorations"
+import type { ComposerDecorations, HostView, KeyResult } from "./key-result"
 import { PASS } from "./key-result"
 import { routeKey, type KeyRoute } from "./key-policy"
 import type { HostCommand, Key, Mode, VimEngine } from "./ports"
 import { RecordingHost } from "./recording/recording-host"
+import type { Schedule } from "./yank-flash"
 
 export interface KeyControllerDeps {
   engine: VimEngine
@@ -11,6 +13,16 @@ export interface KeyControllerDeps {
   /** Edits the engine makes after its key returned (a clipboard read that finished). The host applies them as a late edit. */
   onDeferred?: (result: KeyResult) => void
   visibleLines?: number
+  /**
+   * Hosts that paint decorations. Without it nothing is computed, so a host without them sees no difference.
+   * `push` reaches the host outside a key (a flash ending, a blur), and `schedule` times the flash.
+   */
+  decorations?: {
+    push: (decor: ComposerDecorations) => void
+    schedule?: Schedule
+    /** Whether a yank flashes its range. */
+    yankFlash: boolean
+  }
 }
 
 /**
@@ -19,6 +31,7 @@ export interface KeyControllerDeps {
  */
 export class KeyController {
   private readonly host: RecordingHost
+  private readonly decor: Decorations | undefined
   private enabled = true
   private focused = false
   private published: Mode
@@ -30,6 +43,8 @@ export class KeyController {
   constructor(private readonly deps: KeyControllerDeps) {
     this.host = new RecordingHost({ onDeferred: deps.onDeferred, visibleLines: deps.visibleLines })
     this.published = deps.engine.mode()
+    const { decorations } = deps
+    if (decorations) this.decor = new Decorations(decorations.push, decorations.schedule)
   }
 
   mode(): Mode {
@@ -54,6 +69,7 @@ export class KeyController {
   /** The composer lost focus. */
   blur() {
     this.deps.engine.suspend()
+    this.decor?.clear()
     this.focused = false
     this.publish()
   }
@@ -64,7 +80,13 @@ export class KeyController {
     this.focused = false
     this.left = undefined
     this.painted = undefined
+    this.decor?.clear()
     this.publish()
+  }
+
+  /** The composer gained focus: the block caret of normal mode comes back. The engine left its visual modes on blur. */
+  gainFocus() {
+    if (this.enabled) this.decor?.show({ block: this.blockCaret(), visual: [], yank: [] })
   }
 
   onKey(key: Key, view: HostView): KeyResult {
@@ -130,7 +152,33 @@ export class KeyController {
     const insert = engine.mode() === "insert"
     // A change, or an insert session, is where one `u` goes back to.
     if (!insertBefore && (this.host.edited || insert)) this.host.markChange()
-    return this.host.finish(consumed, engine.visualSelection?.())
+    const wish = this.wish()
+    return this.decorated(this.host.finish(consumed, engine.visualSelection?.()), wish)
+  }
+
+  /** The block caret of normal mode, and of visual block, whose engine selection is collapsed. `v` and `V` keep the native selection. */
+  private blockCaret(): boolean {
+    const mode = this.deps.engine.mode()
+    return mode === "normal" || mode === "visual-block"
+  }
+
+  /** What the key leaves painted. Ranges come from the engine in units, and only while the key left the text as it was. */
+  private wish(): DecorationWish | undefined {
+    const { engine, decorations } = this.deps
+    if (!this.decor || !decorations) return undefined
+    const keep = !this.host.edited
+    const visual = keep ? this.host.realRanges(engine.blockSpans?.() ?? []) : []
+    const yank = keep && decorations.yankFlash ? this.host.realRanges(engine.yankedSpans?.() ?? []) : []
+    return { block: this.blockCaret(), visual, yank }
+  }
+
+  /** A key the host lets through cannot carry decorations, so a change reaches it directly. */
+  private decorated(result: KeyResult, wish: DecorationWish | undefined): KeyResult {
+    const decor = wish && this.decor?.update(wish)
+    if (!decor) return result
+    if (result.consume) return { ...result, decor }
+    this.deps.decorations?.push(decor)
+    return result
   }
 
   /** Tells the engine about a caret or text the user changed without it. In insert mode the host owns both. */
