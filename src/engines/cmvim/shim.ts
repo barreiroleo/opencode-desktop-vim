@@ -1,4 +1,5 @@
 import { indentLine, indentSelection } from "./indent"
+import { MiniEventTarget } from "./event-target"
 import { Markers, shiftOffset } from "./markers"
 import { Pos, copyPos } from "./pos"
 import { searchCursor } from "./search"
@@ -28,7 +29,7 @@ export class CmShim extends ShimSelection {
   $lineHandleChanges: any = undefined
   readonly markers = new Markers()
   /** The core listens for key events on it, which the engine feeds by hand. */
-  readonly input = new EventTarget() as any
+  readonly input = new MiniEventTarget() as any
   private lastEditEnd = new Pos(0, 0)
 
   constructor(readonly hooks: ShimHooks) {
@@ -139,7 +140,7 @@ export class CmShim extends ShimSelection {
 
   // --- markers and search ---
   setBookmark(pos: Pos, options?: { insertLeft: boolean }) {
-    return this.markers.add(this, this.indexFromPos(pos), options?.insertLeft ? -1 : 1) as any
+    return this.markers.add((offset) => this.posFromIndex(offset), this.indexFromPos(pos), options?.insertLeft ? -1 : 1) as any
   }
 
   getSearchCursor(query: RegExp, pos: Pos) {

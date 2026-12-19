@@ -116,7 +116,7 @@ export class InsertTyping {
   /** The core watches Backspace and Delete in insert mode, so it gets the key event too. */
   private deleteAtCarets(session: CmSession, which: "Backspace" | "Delete") {
     const cm = session.cm
-    cm.input.dispatchEvent(Object.assign(new Event("keydown"), { key: which }))
+    cm.input.dispatchEvent({ type: "keydown", key: which, defaultPrevented: false, preventDefault() {}, stopPropagation() {} })
     for (let i = 0; i < cm.ranges.length; i++) {
       const at = cm.indexFromPos(cm.ranges[i]!.head)
       const [from, to] = which === "Backspace" ? [at - 1, at] : [at, at + 1]
