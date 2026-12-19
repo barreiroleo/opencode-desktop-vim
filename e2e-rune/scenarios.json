@@ -352,20 +352,24 @@
   }
  },
  {
-  "name": "44-yank-note-chars",
+  "name": "44-yank-flash-chars",
   "scene": "session",
-  "at": 2.39,
+  "at": 2.29,
   "expect": {
-   "barMessage": "6 chars yanked"
-  }
+   "text": "hello world",
+   "noBarMessage": "yanked"
+  },
+  "host": "1.24"
  },
  {
-  "name": "45-yank-note-lines",
+  "name": "45-yank-flash-lines",
   "scene": "session",
-  "at": 2.97,
+  "at": 2.87,
   "expect": {
-   "barMessage": "2 lines yanked"
-  }
+   "text": "a\nb\nc",
+   "noBarMessage": "yanked"
+  },
+  "host": "1.24"
  },
  {
   "name": "46-visual-line-delete",
@@ -398,5 +402,41 @@
   "expect": {
    "text": "d"
   }
+ },
+ {
+  "name": "50-visual-block-delete",
+  "scene": "session",
+  "at": 4.69,
+  "expect": {
+   "text": "cd\ngh"
+  },
+  "host": "1.24"
+ },
+ {
+  "name": "51-visual-block-insert",
+  "scene": "session",
+  "at": 4.94,
+  "expect": {
+   "text": "Xabcd\nXefgh"
+  },
+  "host": "1.24"
+ },
+ {
+  "name": "52-visual-block-append",
+  "scene": "session",
+  "at": 5,
+  "expect": {
+   "text": "abXcd\nefXgh"
+  },
+  "host": "1.24"
+ },
+ {
+  "name": "53-visual-block-painted",
+  "scene": "session",
+  "at": 3.43,
+  "expect": {
+   "text": "abcd\nefgh"
+  },
+  "host": "1.24"
  }
 ]

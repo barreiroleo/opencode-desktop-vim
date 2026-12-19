@@ -10,6 +10,8 @@
 //   {bar}           the command line element (`cmdline-before`) shows exactly this, and its caret element exists
 //   {barMessage}    the message element (`cmdline-message`) contains this
 //   {noBar}         no element of the command line exists
+//   {noBarMessage}  the message element is absent or does not contain this
+// `host` names the contract a scenario needs (default 1.23). A 1.24 host paints decorations, so a yank leaves no note.
 // `settle` is the seconds to wait after the last key (default 1.5). Messages fade after 2 s, so those use less.
 // `mayFail` marks the ones that depend on host behaviour the plugin cannot control (see README.md).
 import { writeFileSync } from "node:fs"
@@ -18,6 +20,7 @@ const ESC = { key: "Escape" }
 const ENTER = { key: "Enter" }
 const SHIFT_ENTER = { key: "Enter", shift: true }
 const SHIFT_LEFT = { key: "Left", shift: true }
+const CTRL_V = { key: "v", ctrl: true }
 
 const scenarios = [
   { name: "01-delete-char", steps: ["hola mundo", ESC, "0x"], expect: { text: "ola mundo" } },
@@ -63,12 +66,16 @@ const scenarios = [
   { name: "41-search-count", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0/foo", ENTER], expect: { barMessage: "/foo [1/2]" }, settle: 0.6 },
   { name: "42-search-wrap", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0/foo", ENTER, "nn"], expect: { barMessage: "/foo W [1/2]" }, settle: 0.6 },
   { name: "43-search-backward-wrap", steps: ["a foo b", SHIFT_ENTER, "foo c", ESC, "gg0?foo", ENTER], expect: { barMessage: "?foo W [2/2]" }, settle: 0.6 },
-  { name: "44-yank-note-chars", steps: ["hello world", ESC, "0yw"], expect: { barMessage: "6 chars yanked" }, settle: 0.2 },
-  { name: "45-yank-note-lines", steps: ["a", SHIFT_ENTER, "b", SHIFT_ENTER, "c", ESC, "ggyj"], expect: { barMessage: "2 lines yanked" }, settle: 0.2 },
+  { name: "44-yank-flash-chars", host: "1.24", steps: ["hello world", ESC, "0yw"], expect: { text: "hello world", noBarMessage: "yanked" }, settle: 0.1 },
+  { name: "45-yank-flash-lines", host: "1.24", steps: ["a", SHIFT_ENTER, "b", SHIFT_ENTER, "c", ESC, "ggyj"], expect: { text: "a\nb\nc", noBarMessage: "yanked" }, settle: 0.1 },
   { name: "46-visual-line-delete", steps: ["one", SHIFT_ENTER, "two", SHIFT_ENTER, "three", ESC, "ggVjd"], expect: { text: "three" } },
   { name: "47-visual-line-keeps-selection", steps: ["one", SHIFT_ENTER, "two", SHIFT_ENTER, "three", ESC, "ggVjjkd"], expect: { text: "three" } },
   { name: "48-visual-backward-extend", steps: ["hello world", ESC, "$vhhd"], expect: { text: "hello wo" } },
   { name: "49-visual-charwise-lines", steps: ["ab", SHIFT_ENTER, "cd", ESC, "ggvjd"], expect: { text: "d" } },
+  { name: "50-visual-block-delete", host: "1.24", steps: ["abcd", SHIFT_ENTER, "efgh", ESC, "gg0", CTRL_V, "ljd"], expect: { text: "cd\ngh" } },
+  { name: "51-visual-block-insert", host: "1.24", steps: ["abcd", SHIFT_ENTER, "efgh", ESC, "gg0", CTRL_V, "jIX", ESC], expect: { text: "Xabcd\nXefgh" } },
+  { name: "52-visual-block-append", host: "1.24", steps: ["abcd", SHIFT_ENTER, "efgh", ESC, "gg0l", CTRL_V, "jAX", ESC], expect: { text: "abXcd\nefXgh" } },
+  { name: "53-visual-block-painted", host: "1.24", steps: ["abcd", SHIFT_ENTER, "efgh", ESC, "gg0", CTRL_V, "lj"], expect: { text: "abcd\nefgh" }, settle: 0.3 },
 ]
 
 const TAP = { t: 0.3, type: "tap", key: "prompt" }
@@ -83,8 +90,8 @@ function toEvents(steps) {
       events.push({ t: round(t), type: "type", text: step, every: EVERY })
       t += step.length * EVERY + GAP
     } else {
-      const { key, shift } = step
-      events.push({ t: round(t), type: "key", name: key, ...(shift ? { shift: true } : {}) })
+      const { key, shift, ctrl } = step
+      events.push({ t: round(t), type: "key", name: key, ...(shift ? { shift: true } : {}), ...(ctrl ? { ctrl: true } : {}) })
       t += GAP
     }
   }
@@ -93,10 +100,10 @@ function toEvents(steps) {
 
 const round = (n) => Number(n.toFixed(3))
 const index = []
-for (const { name, scene = "session", steps, expect, mayFail, settle = 1.5 } of scenarios) {
+for (const { name, scene = "session", host, steps, expect, mayFail, settle = 1.5 } of scenarios) {
   const { events, end } = toEvents(steps)
   writeFileSync(new URL(`scripts/${name}.json`, import.meta.url), JSON.stringify({ events }, null, 1) + "\n")
-  index.push({ name, scene, at: round(end + settle), expect, ...(mayFail ? { mayFail } : {}) })
+  index.push({ name, scene, at: round(end + settle), expect, ...(host ? { host } : {}), ...(mayFail ? { mayFail } : {}) })
 }
 writeFileSync(new URL("scenarios.json", import.meta.url), JSON.stringify(index, null, 1) + "\n")
 console.log(`${index.length} scenarios written`)

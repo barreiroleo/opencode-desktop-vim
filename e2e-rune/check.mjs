@@ -18,7 +18,7 @@ const shows = (needle) => others.some((t) => t.includes(needle))
 const piece = (name) => elements.find((e) => typeof e.key === "string" && e.key.includes(`cmdline-${name}`))
 const anyBar = elements.some((e) => typeof e.key === "string" && /cmdline-(before|caret|after|message)/.test(e.key))
 
-const { text: want, contains, absent, submitted, bar, barMessage, noBar } = scenario.expect
+const { text: want, contains, absent, submitted, bar, barMessage, noBar, noBarMessage } = scenario.expect
 const checks = [
   want !== undefined && text === want,
   contains !== undefined && shows(contains),
@@ -27,7 +27,8 @@ const checks = [
   bar !== undefined && piece("before")?.text === bar && piece("caret") !== undefined,
   barMessage !== undefined && (piece("message")?.text ?? "").includes(barMessage),
   noBar !== undefined && !anyBar,
-].filter((_, i) => [want, contains, absent, submitted, bar, barMessage, noBar][i] !== undefined)
+  noBarMessage !== undefined && !(piece("message")?.text ?? "").includes(noBarMessage),
+].filter((_, i) => [want, contains, absent, submitted, bar, barMessage, noBar, noBarMessage][i] !== undefined)
 
 const ok = checks.every(Boolean)
 console.log(`${ok ? "PASS" : "FAIL"} ${name} prompt=${JSON.stringify(text)} expected=${JSON.stringify(scenario.expect)}`)

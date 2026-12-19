@@ -88,12 +88,16 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 42-search-wrap | same, then `nn` | message `/foo W [1/2]` (the second `n` wraps) |
 | 43-search-backward-wrap | same text, `gg0?foo<CR>` | message `?foo W [2/2]` |
 
-| 44-yank-note-chars | `hello world<Esc>0yw` (checked 0.45 s after, as the note fades after 0.8 s) | `yankFlash` note `6 chars yanked` in the message element |
-| 45-yank-note-lines | `a`, `b`, `c` on three lines, `<Esc>ggyj` | note `2 lines yanked` |
+| 44-yank-flash-chars (host 1.24) | `hello world<Esc>0yw` (checked 0.1 s after, while the range flashes) | prompt unchanged and no `yanked` note, because a 1.24 host paints the range instead |
+| 45-yank-flash-lines (host 1.24) | `a`, `b`, `c` on three lines, `<Esc>ggyj` | prompt unchanged and no note |
 | 46-visual-line-delete | `one`, `two`, `three` on three lines, `<Esc>ggVjd` | `three` |
 | 47-visual-line-keeps-selection | same, `ggVjjkd` | `three` (the next key does not take the painted selection for a mouse one) |
 | 48-visual-backward-extend | `hello world<Esc>$vhhd` | `hello wo` |
 | 49-visual-charwise-lines | `ab`, `cd` on two lines, `<Esc>ggvjd` | `d` |
+| 50-visual-block-delete (host 1.24) | `abcd`, `efgh` on two lines, `<Esc>gg0<C-v>ljd` | `cd` newline `gh` |
+| 51-visual-block-insert (host 1.24) | same text, `gg0<C-v>jIX<Esc>` | `Xabcd` newline `Xefgh` |
+| 52-visual-block-append (host 1.24) | same text, `gg0l<C-v>jAX<Esc>` | `abXcd` newline `efXgh` |
+| 53-visual-block-painted (host 1.24) | same text, `gg0<C-v>lj` | prompt unchanged, and the `.png` shows two ranges over `ab` and `ef` and a block caret |
 
 The expected texts of 26-35 and the messages of 41-43 were confirmed with `nvim --headless --clean`.
 
@@ -124,5 +128,7 @@ Why the "may fail" ones can fail:
 - **19**: `u` must undo the whole put with one native undo step.
 - **20-22**: the first Enter must put `one` in the history, and `k` on the empty prompt must recall the latest entry (`action: "historyPrev"`).
 - Not reachable headless: `j`/`k` or Ctrl-N/Ctrl-P moving a suggestion popover in normal mode (`suggestNext`/`suggestPrev`). `Esc` with a popover open goes to the app, which closes it and stays in insert mode, so there is no way to be in normal mode with the popover open. The core tests cover it.
-- - 44-49 check the outcome of the keys, not the painted selection. Whether the tree dump reports the composer's selection range is not known, so what the host paints for `v` and `V` needs a look at the `.png`. The yank note (44, 45) is the `yankFlash` option, and its expectation follows the plugin's own wording, since Neovim says nothing for yanks of two lines or fewer.
-- Not covered yet: caret shape, range highlights and the mode border. Those need decorations the fork does not have. `composer.modeBorder` is a TODO of phase 10.
+- 44-53 check the outcome of the keys, not what is painted. Whether the tree dump reports decorations or the composer's selection is not known, so the painted ranges and the block caret (`v`, `V`, 44, 45 and 53) need a look at the `.png`.
+- Scenarios marked host 1.24 need a binary with `Composer.SetDecorations`. On a 1.23 binary, 44 and 45 fail by design, because the plugin shows the yank note (`6 chars yanked`, `2 lines yanked`) there. That fallback is covered by the `onYank` wiring in `src/host/rune/init.ts` and has no headless scenario.
+- 50-53 send Ctrl-V as a script `key` event with `"ctrl": true`. Whether the script runner accepts that field is not verified.
+- Not covered yet: the mode border. `composer.modeBorder` is a TODO of phase 10.
