@@ -59,7 +59,10 @@ export class HostModel {
     if (!result.consume) return
     this.typing = false
     this.applyOps(result)
-    if (result.selection) this.caret = result.selection.focus
+    if (result.selection) {
+      this.caret = result.selection.focus
+      this.anchor = result.selection.anchor === result.selection.focus ? undefined : result.selection.anchor
+    }
     if (result.action) this.perform(result.action)
   }
 

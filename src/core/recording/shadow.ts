@@ -56,6 +56,11 @@ export class Shadow {
     return { anchor: this.toUnit(anchor), head: this.toUnit(head) }
   }
 
+  /** A selection given in units, as real offsets. The focus is the end that moved. */
+  realSelection({ anchor, head }: Selection): { anchor: number; focus: number } {
+    return { anchor: this.toReal(anchor), focus: this.toReal(head) }
+  }
+
   setCaret(unit: number) {
     this.caret = this.toReal(unit)
   }

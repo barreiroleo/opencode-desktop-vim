@@ -81,6 +81,8 @@ export interface VimEngine {
   register?(name: string): string | undefined
   /** Takes the user's native selection (a drag, a double click) as a visual selection. Engines without it leave it out. */
   select?(selection: Selection, host: HostEditor): void
+  /** What the host should paint as selected while a visual mode is on (charwise and linewise), in encoded units. The head is the caret end. */
+  visualSelection?(): Selection | undefined
   /** The command line being typed, if the engine runs one. While it is open the engine gets every key. */
   commandLine?(): CommandLineView | undefined
   /** The editor lost focus. */

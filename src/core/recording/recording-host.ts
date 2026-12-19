@@ -92,10 +92,11 @@ export class RecordingHost implements HostEditor {
     this.ledger.markChange(this.startDepth)
   }
 
-  finish(consume: boolean): KeyResult {
+  /** `visual` is the selection to paint in a visual mode, in units. A key that changed the text never carries one. */
+  finish(consume: boolean, visual?: Selection): KeyResult {
     this.flush()
     const changed = this.ops.length > 0 || this.action !== undefined
-    const result: KeyResult = consume || changed ? this.result() : PASS
+    const result: KeyResult = consume || changed ? this.result(visual) : PASS
     this.view = undefined
     this.closeSegment()
     return result
@@ -189,11 +190,11 @@ export class RecordingHost implements HostEditor {
     if (result.ops.length || result.action) this.options.onDeferred?.(result)
   }
 
-  private result(): KeyResult {
+  private result(visual?: Selection): KeyResult {
     if (this.action && POPOVER_ACTIONS.has(this.action) && this.ops.length === 0) return { consume: true, ops: [], action: this.action }
     const caret = this.shadow.caretOffset
     const result: KeyResult = { consume: true, ops: this.ops, reveal: true }
-    if (!this.stale) result.selection = { anchor: caret, focus: caret }
+    if (!this.stale) result.selection = visual && this.ops.length === 0 ? this.shadow.realSelection(visual) : { anchor: caret, focus: caret }
     if (this.action) result.action = this.action
     return result
   }

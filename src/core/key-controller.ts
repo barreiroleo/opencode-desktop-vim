@@ -24,6 +24,8 @@ export class KeyController {
   private published: Mode
   /** What the last handled key left, to tell when the user moved the caret or edited the text on their own. */
   private left: { text: string; caret: number } | undefined
+  /** The selection the last result asked the host to paint for a visual mode. It is the plugin's own, not the user's. */
+  private painted: { anchor: number; focus: number } | undefined
 
   constructor(private readonly deps: KeyControllerDeps) {
     this.host = new RecordingHost({ onDeferred: deps.onDeferred, visibleLines: deps.visibleLines })
@@ -61,17 +63,37 @@ export class KeyController {
     this.deps.engine.reset()
     this.focused = false
     this.left = undefined
+    this.painted = undefined
     this.publish()
   }
 
   onKey(key: Key, view: HostView): KeyResult {
     if (!this.enabled || view.composing) return PASS
-    this.host.begin(view)
-    this.sync(view)
-    const result = this.run(this.route(key, view), key)
+    const seen = this.unpaint(view)
+    this.host.begin(seen)
+    this.sync(seen)
+    const result = this.run(this.route(key, seen), key)
     this.left = this.host.position()
+    this.paint(result)
     this.publish()
     return result
+  }
+
+  /** Remembers the visual selection a result paints. A passed key leaves the host's selection as it was. */
+  private paint(result: KeyResult) {
+    if (!this.deps.engine.mode().startsWith("visual")) this.painted = undefined
+    else if (result.selection) this.painted = result.selection.anchor === result.selection.focus ? undefined : result.selection
+  }
+
+  /**
+   * A selection that is still the one the plugin painted is not the user's: the key sees the caret the engine
+   * left, as if nothing was selected. Any other selection (a drag, Shift+Arrow) or caret move stays as it is.
+   */
+  private unpaint(view: HostView): HostView {
+    const { painted, left } = this
+    const { anchor, focus } = view.selection
+    if (!painted || !left || painted.anchor !== anchor || painted.focus !== focus || left.text !== view.text) return view
+    return { ...view, selection: { anchor: left.caret, focus: left.caret } }
   }
 
   private route(key: Key, view: HostView): KeyRoute {
@@ -108,7 +130,7 @@ export class KeyController {
     const insert = engine.mode() === "insert"
     // A change, or an insert session, is where one `u` goes back to.
     if (!insertBefore && (this.host.edited || insert)) this.host.markChange()
-    return this.host.finish(consumed)
+    return this.host.finish(consumed, engine.visualSelection?.())
   }
 
   /** Tells the engine about a caret or text the user changed without it. In insert mode the host owns both. */

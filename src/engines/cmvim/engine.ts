@@ -1,4 +1,4 @@
-import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Snapshot, VimEngine } from "../../core/ports"
+import type { Clipboard, CommandLineView, HostEditor, Key, Mode, Overlay, Selection, Snapshot, VimEngine } from "../../core/ports"
 import { Corrections } from "./corrections"
 import { ClipboardBridge } from "./clipboard-bridge"
 import { DialogHost } from "./dialog-host"
@@ -10,6 +10,7 @@ import type { Schedule } from "../../core/yank-flash"
 import { CmYankFlash } from "./yank-flash"
 import { YankOperator } from "./yank-operator"
 import { drawOverlay } from "./overlay-draw"
+import { visualSelection } from "./visual-selection"
 import { PutFlow, isPut } from "./put-flow"
 import { vimMessage } from "./messages"
 import { resetPromptHistory } from "./prompt"
@@ -103,6 +104,10 @@ export class CmVimEngine implements VimEngine {
 
   pending(): boolean {
     return !this.session.idle() || this.dialogs.isOpen
+  }
+
+  visualSelection(): Selection | undefined {
+    return visualSelection(this.session)
   }
 
   commandLine(): CommandLineView | undefined {

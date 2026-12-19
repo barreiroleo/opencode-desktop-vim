@@ -58,6 +58,10 @@ export class GuardedEngine implements VimEngine {
     selectAsVisual(this.inner, selection, host)
   }
 
+  visualSelection(): Selection | undefined {
+    return this.inner.visualSelection?.()
+  }
+
   /** The command line the engine is running, for display. */
   commandLine(): CommandLineView | undefined {
     return this.inner.commandLine?.()
