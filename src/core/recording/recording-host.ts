@@ -72,9 +72,14 @@ export class RecordingHost implements HostEditor {
     this.openSegment()
   }
 
-  /** Whether the key replaced text (undo and redo do not count). */
+  /** The text and caret (real offsets) the shadow holds now. */
+  position(): { text: string; caret: number } {
+    return { text: this.shadow.real, caret: this.shadow.caretOffset }
+  }
+
+  /** Whether the key replaced text, flushed or not (undo and redo do not count). */
   get edited(): boolean {
-    return this.replaced
+    return this.replaced || this.hull !== undefined
   }
 
   /** The key started a change, or an insert session: one `u` goes back to where it began. */
