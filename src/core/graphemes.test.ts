@@ -20,6 +20,8 @@ describe("graphemes", () => {
   })
 
   it("agrees with Intl.Segmenter on typical composer text", () => {
+    // Psychoscript has no Intl, so only Node compares.
+    if (typeof Intl === "undefined") return
     const segmenter = new Intl.Segmenter(undefined, { granularity: "grapheme" })
     const samples = ["hola mundo ñandú", "né\u0301e 🎉 ok", "👩‍💻 y 🏳️‍🌈 y 🇦🇷🇨🇱", "tab\tline\r\nnext", "日本語のテキスト"]
     for (const text of samples) {

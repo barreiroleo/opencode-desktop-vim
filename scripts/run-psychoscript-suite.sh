@@ -24,7 +24,8 @@ fi
 output="$("$runner" "$bundle")" || { echo "$output"; echo "Psychoscript failed to run the suite" >&2; exit 2; }
 echo "$output"
 
-summary="$(grep -m1 -E '^pass [0-9]+/[0-9]+' <<<"$output" || true)"
+# The runner prints the returned string quoted, so the summary is not at the start of a line.
+summary="$(grep -m1 -oE 'pass [0-9]+/[0-9]+' <<<"$output" || true)"
 [[ -n "$summary" ]] || { echo "no 'pass N/M' line in the output" >&2; exit 2; }
 passed="${summary#pass }"; total="${passed#*/}"; passed="${passed%/*}"
 if [[ "$passed" != "$total" ]]; then

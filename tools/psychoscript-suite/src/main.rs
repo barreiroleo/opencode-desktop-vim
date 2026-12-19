@@ -3,7 +3,7 @@
 //! Usage: psychoscript-suite <bundle.js> [tail]
 //! `tail` is appended to the bundle and defaults to `return await __vim.run();`, the entry of the suite bundle.
 //! Exits 0 when the script finishes and 2 when Psychoscript reports an error. Whether tests passed is read
-//! from the printed `pass N/M` line by scripts/run-psychoscript-suite.sh.
+//! from the printed `pass N/M` text by scripts/run-psychoscript-suite.sh.
 use psychoscript::{Limits, Runtime};
 use std::process::ExitCode;
 use std::time::Instant;
