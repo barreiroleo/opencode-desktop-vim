@@ -108,6 +108,58 @@ describe("KeyController decorations", () => {
     expect(rig.decor.shown).toEqual({})
   })
 
+  describe("when the host drops the decorations on a text change", () => {
+    it.each(["x", "dd", "dw", "p"])("keeps the block caret after %s", async (keys) => {
+      const rig = rigFor("abc def\nghi")
+      await rig.press(keys === "p" ? "yyp" : keys)
+      expect(rig.decor.shown.block).toBe(true)
+    })
+
+    it("keeps the block caret after undo and redo", async () => {
+      const rig = rigFor("abc def")
+      await rig.press("x")
+      await rig.press("u")
+      expect(rig.host.real).toBe("abc def")
+      expect(rig.decor.shown).toEqual({ block: true })
+      await rig.press("<C-r>")
+      expect(rig.host.real).toBe("bc def")
+      expect(rig.decor.shown).toEqual({ block: true })
+    })
+
+    it("brings the block caret back after a native edit the user made", async () => {
+      const rig = rigFor("abc")
+      await rig.press("l")
+      rig.host.type("z")
+      expect(rig.decor.shown).toEqual({})
+      await rig.press("h")
+      expect(rig.decor.shown).toEqual({ block: true })
+    })
+
+    it("brings the block caret back after a key the host typed natively in normal mode", async () => {
+      const rig = rigFor("abc")
+      await rig.press("l")
+      const result = rig.controller.onKey({ key: "z", ctrl: false, alt: false, meta: false, shift: false }, rig.host.view())
+      if (!result.consume) rig.host.type("z")
+      await rig.press("h")
+      expect(rig.decor.shown).toEqual({ block: true })
+    })
+
+    it("does not resend anything while typing in insert mode", async () => {
+      const rig = rigFor("abc", { mode: "insert" })
+      await rig.press("xyz")
+      expect(rig.decor.pushed).toEqual([])
+      expect(rig.decor.shown).toEqual({})
+    })
+
+    it("does not let a flash end paint over an edit", async () => {
+      const rig = rigFor("hello world")
+      await rig.press("yw")
+      await rig.press("x")
+      expect(rig.decor.pending()).toBe(false)
+      expect(rig.decor.shown).toEqual({ block: true })
+    })
+  })
+
   it("sends nothing on a host without decorations", async () => {
     const rig = createControllerRig("abc", { guarded: true })
     const result = rig.controller.onKey({ key: "l", ctrl: false, alt: false, meta: false, shift: false }, rig.host.view())

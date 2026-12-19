@@ -19,7 +19,7 @@ function build({ block, visual, yank }: DecorationWish): ComposerDecorations {
   return decor
 }
 
-const same = (a: ComposerDecorations, b: ComposerDecorations) => JSON.stringify(a) === JSON.stringify(b)
+const same = (a: ComposerDecorations | undefined, b: ComposerDecorations) => a !== undefined && JSON.stringify(a) === JSON.stringify(b)
 
 const defaultSchedule: Schedule = (fn, ms) => {
   const timer = setTimeout(fn, ms)
@@ -32,10 +32,12 @@ const defaultSchedule: Schedule = (fn, ms) => {
  *
  * Invariants:
  * - The host starts with nothing painted, and `clear` leaves nothing painted.
- * - Every `update` and `clear` cancels the pending flash end, so a timer that fires is always for the latest paint.
+ * - Every `update`, `clear` and `invalidate` cancels the pending flash end, so a timer that fires is always for the latest paint.
+ * - The host drops what it paints whenever the text changes. After `invalidate` the next `update` always answers.
  */
 export class Decorations {
-  private shown: ComposerDecorations = {}
+  /** Undefined when the host may have dropped it, so nothing is known to be painted. */
+  private shown: ComposerDecorations | undefined = {}
   private cancel: (() => void) | undefined
   private generation = 0
 
@@ -58,6 +60,13 @@ export class Decorations {
   show(wish: DecorationWish) {
     const decor = this.update(wish)
     if (decor) this.push(decor)
+  }
+
+  /** The text changed or may have, so the host may have dropped what it paints. Nothing to do while nothing is painted. */
+  invalidate() {
+    if (this.shown === undefined || same(this.shown, {})) return
+    this.stop()
+    this.shown = undefined
   }
 
   /** Removes everything, for the host to show nothing at all. */

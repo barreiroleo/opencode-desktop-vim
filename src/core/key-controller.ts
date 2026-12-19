@@ -41,7 +41,7 @@ export class KeyController {
   private painted: { anchor: number; focus: number } | undefined
 
   constructor(private readonly deps: KeyControllerDeps) {
-    this.host = new RecordingHost({ onDeferred: deps.onDeferred, visibleLines: deps.visibleLines })
+    this.host = new RecordingHost({ onDeferred: deps.onDeferred && ((result) => this.deferred(result)), visibleLines: deps.visibleLines })
     this.published = deps.engine.mode()
     const { decorations } = deps
     if (decorations) this.decor = new Decorations(decorations.push, decorations.schedule)
@@ -92,9 +92,13 @@ export class KeyController {
   onKey(key: Key, view: HostView): KeyResult {
     if (!this.enabled || view.composing) return PASS
     const seen = this.unpaint(view)
+    // Text the user or the app changed on their own made the host drop the decorations.
+    if (this.left && this.left.text !== view.text) this.decor?.invalidate()
     this.host.begin(seen)
     this.sync(seen)
     const result = this.run(this.route(key, seen), key)
+    // A key the host lets through may edit natively, which drops the decorations after this result.
+    if (!result.consume) this.decor?.invalidate()
     this.left = this.host.position()
     this.paint(result)
     this.publish()
@@ -142,7 +146,15 @@ export class KeyController {
   /** Suggestion navigation has no counterpart in a key result: the key is swallowed so it never types. */
   private dispatch(command: HostCommand): KeyResult {
     this.host.dispatch(command)
-    return this.host.finish(true)
+    return this.decorated(this.host.finish(true), this.wish())
+  }
+
+  /** An edit that finished after its key. The host drops the decorations when it applies it, so they are sent again. */
+  private deferred(result: KeyResult) {
+    this.deps.onDeferred?.(result)
+    if (!this.decor || !result.ops.length) return
+    this.decor.invalidate()
+    this.decor.show({ block: this.blockCaret(), visual: [], yank: [] })
   }
 
   private engineKey(key: Key): KeyResult {
@@ -174,6 +186,8 @@ export class KeyController {
 
   /** A key the host lets through cannot carry decorations, so a change reaches it directly. */
   private decorated(result: KeyResult, wish: DecorationWish | undefined): KeyResult {
+    // The host drops the decorations when it applies a text change, before it paints the ones of this result.
+    if (result.consume && (result.ops.length || result.action)) this.decor?.invalidate()
     const decor = wish && this.decor?.update(wish)
     if (!decor) return result
     if (result.consume) return { ...result, decor }

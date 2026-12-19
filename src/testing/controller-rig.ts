@@ -38,6 +38,8 @@ export function createControllerRig(text = "", options: RigOptions & { guarded?:
   const engine = options.guarded ? new GuardedEngine({ inner, clipboard }) : inner
   const decor = decorModel()
   const decorations = options.decorations && { push: decor.push, schedule: decor.schedule, yankFlash: options.decorations.yankFlash }
+  // The Rune host drops every decoration when the text changes, before it paints the `decor` of the same result.
+  host.onTextChange = () => (decor.model.shown = {})
   const controller = new KeyController({ engine, onDeferred: (result) => host.apply(result), decorations })
   const passed: string[] = []
   const press = async (sequence: string) => {

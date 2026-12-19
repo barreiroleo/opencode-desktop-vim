@@ -21,6 +21,8 @@ export class HostModel {
   private undos: Entry[] = []
   private redos: Entry[] = []
   private typing = false
+  /** Called whenever the text changes, as the host drops what it paints then. */
+  onTextChange: (() => void) | undefined
 
   constructor(text = "", caret = 0) {
     this.text = text
@@ -58,7 +60,9 @@ export class HostModel {
   apply(result: KeyResult) {
     if (!result.consume) return
     this.typing = false
+    const before = this.text
     this.applyOps(result)
+    if (this.text !== before) this.onTextChange?.()
     if (result.selection) {
       this.caret = result.selection.focus
       this.anchor = result.selection.anchor === result.selection.focus ? undefined : result.selection.anchor
@@ -71,6 +75,7 @@ export class HostModel {
     this.step()
     this.text = this.text.slice(0, this.caret) + real + this.text.slice(this.caret)
     this.caret += real.length
+    this.onTextChange?.()
   }
 
   backspace() {
@@ -78,6 +83,7 @@ export class HostModel {
     this.step()
     this.text = this.text.slice(0, this.caret - 1) + this.text.slice(this.caret)
     this.caret--
+    this.onTextChange?.()
   }
 
   /** What the browser does with a key the plugin passed in insert mode. */
