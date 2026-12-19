@@ -51,7 +51,7 @@ export class Decorations {
     this.stop()
     const decor = build(wish)
     if (wish.yank.length) this.flashEnd(build({ ...wish, yank: [] }))
-    if (same(decor, this.shown)) return undefined
+    if (same(this.shown, decor)) return undefined
     this.shown = decor
     return decor
   }
