@@ -13,17 +13,26 @@ export interface SearchSpot {
 
 const before = (a: Pos, b: Pos) => a.line < b.line || (a.line === b.line && a.ch < b.ch)
 
-/** The starts of the matches of `query`, line by line like the core's search cursor. */
-function matchStarts(lines: string[], query: RegExp): Pos[] {
+/**
+ * Calls `visit` for each match of `query`, line by line like the core's search cursor, until it answers `false`.
+ * A match that is empty advances by one character, so the walk always ends.
+ */
+export function eachMatch(lines: string[], query: RegExp, visit: (line: number, start: number, length: number) => boolean | void) {
   const re = new RegExp(query.source, query.flags.replace(/[gy]/g, "") + "g")
-  const starts: Pos[] = []
-  lines.forEach((text, line) => {
+  for (let line = 0; line < lines.length; line++) {
+    const text = lines[line]
     re.lastIndex = 0
     for (let m = re.exec(text); m; m = re.exec(text)) {
-      starts.push(new Pos(line, m.index))
+      if (visit(line, m.index, m[0].length) === false) return
       if (!m[0].length) re.lastIndex++
     }
-  })
+  }
+}
+
+/** The starts of the matches of `query`. */
+function matchStarts(lines: string[], query: RegExp): Pos[] {
+  const starts: Pos[] = []
+  eachMatch(lines, query, (line, start) => void starts.push(new Pos(line, start)))
   return starts
 }
 

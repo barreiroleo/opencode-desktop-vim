@@ -14,6 +14,7 @@ import { visualSelection } from "./visual-selection"
 import { PutFlow, isPut } from "./put-flow"
 import { vimMessage } from "./messages"
 import { resetPromptHistory } from "./prompt"
+import { SearchHighlight } from "./search-highlight"
 import { SearchReport } from "./search-report"
 import { quoteAlias } from "./quote-alias"
 import { CmSession, clampNormal } from "./session"
@@ -45,6 +46,7 @@ export class CmVimEngine implements VimEngine {
   private readonly fixes = new Corrections()
   private readonly hostKeys = new HostKeys((message) => this.say(message))
   private readonly searches = new SearchReport()
+  private highlight = new SearchHighlight()
   /** Whether a message was shown since the last prompt key. */
   private said = false
   /** What the last key yanked while ending in normal mode. */
@@ -90,6 +92,7 @@ export class CmVimEngine implements VimEngine {
   /** A prompt was submitted. The core already ran it and may have said something, like a missed search. */
   private submitted(prefix: string, value: string) {
     if (prefix === ":") this.fixes.exLine(this.session, value)
+    this.highlight.submitted(this.session, prefix, value)
     const echo = this.searches.submitted(this.session, prefix, value, this.said)
     if (echo) this.say(echo)
   }
@@ -118,6 +121,11 @@ export class CmVimEngine implements VimEngine {
 
   yankedSpans(): readonly Span[] {
     return this.yanked
+  }
+
+  searchSpans(): readonly Span[] {
+    if (this.session.vim.insertMode) return []
+    return this.highlight.spans(this.session, this.dialogs.view())
   }
 
   commandLine(): CommandLineView | undefined {
@@ -150,7 +158,7 @@ export class CmVimEngine implements VimEngine {
   }
 
   suspend(): void {
-    this.dialogs.cancel()
+    this.cancelPrompt()
     this.puts.cancel()
     this.yankFlash.flash.cancel()
     const s = this.session
@@ -164,6 +172,7 @@ export class CmVimEngine implements VimEngine {
 
   reset(): void {
     this.dialogs.cancel()
+    this.highlight = new SearchHighlight()
     this.puts.cancel()
     this.yankFlash.flash.cancel()
     this.typing.clear()
@@ -181,6 +190,7 @@ export class CmVimEngine implements VimEngine {
     if (this.dialogs.isOpen) {
       this.said = false
       this.dialogs.feed(key)
+      if (!this.dialogs.isOpen) this.highlight.cancelled(this.session)
       return { consumed: true }
     }
     if (this.puts.reading) {
@@ -232,11 +242,20 @@ export class CmVimEngine implements VimEngine {
     this.fixes.before(this.session, name)
     this.said = false
     this.searches.before(this.session, name)
+    const searchKey = this.highlight.before(this.session, name)
     this.session.key(name)
+    this.highlight.after(this.session, name, searchKey)
+    this.highlight.opened(this.session, this.dialogs.view())
     this.fixes.after(this.session, name)
     const echo = this.searches.after(this.session, name, this.said)
     if (echo) this.say(echo)
     this.commit(host)
+  }
+
+  /** Closes an open prompt without submitting it, and puts back the search it was previewing. */
+  private cancelPrompt() {
+    this.dialogs.cancel()
+    this.highlight.cancelled(this.session)
   }
 
   /** Runs what the prompt's callbacks do, then applies the edits they made. */
