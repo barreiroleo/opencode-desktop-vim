@@ -1,6 +1,6 @@
 # The patched OpenCode Desktop
 
-The Rune version of the plugin needs a Desktop with the `composer-keys` capability. Stock Desktop sends plain letters and `Esc` only to the composer's text field, so a plugin never sees them. The patch is the branch `feat/composer-key-handler`, based on upstream commit `fbfc332f` (`refactor(desktop): isolate plugin fs and net services behind PluginFsNetHost (#73299)`). It is a local branch of a checkout of `anomalyco/opencode`. Nothing of it has been pushed or proposed yet, see [upstream-proposal.md](upstream-proposal.md).
+The Rune version of the plugin needs a Desktop with the `composer-keys` capability. Stock Desktop sends plain letters and `Esc` only to the composer's text field, so a plugin never sees them. The patch is the branch `feat/composer-key-handler`, based on upstream commit `fbfc332f` (`refactor(desktop): isolate plugin fs and net services behind PluginFsNetHost (#73299)`). It lives in the fork <https://github.com/barreiroleo/opencode>. Nothing of it has been proposed upstream yet, see [upstream-proposal.md](upstream-proposal.md).
 
 ## What the patch adds
 
@@ -33,14 +33,14 @@ Composer.ReplaceRanges(ops, selection?): boolean   // the same edits outside a k
 ## Commits
 
 ```
-a33b091b fix(desktop): re-render the cached composer toolbar region when a composer.toolbar plugin slot changes
-d4314a19 feat(desktop): add popover/selection to composer key events, key result actions and Composer.ReplaceRanges
-17463bab refactor(desktop): move composer key services into services/composer/
-26e658ef fix(desktop): annotate the collected pills type in Composer.Pills
-0be73a02 feat(desktop): add undo/redo edit ops, Composer.UndoDepth and Composer.Pills to composer-keys
-c503381b refactor(desktop): keep composer key edits in services to stay under the file-size cap
-c4987a04 feat(desktop): call plugin composer key handlers first in composer_on_key_inner
-7aa2d5e7 feat(desktop): add composer-keys contract 1.23 (AddComposerKeyHandler)
+f20d3cd2 fix(desktop): re-render the cached composer toolbar region when a composer.toolbar plugin slot changes
+cc88f492 feat(desktop): add popover/selection to composer key events, key result actions and Composer.ReplaceRanges
+59976f36 refactor(desktop): move composer key services into services/composer/
+216c3767 fix(desktop): annotate the collected pills type in Composer.Pills
+f0330c75 feat(desktop): add undo/redo edit ops, Composer.UndoDepth and Composer.Pills to composer-keys
+7c3004c1 refactor(desktop): keep composer key edits in services to stay under the file-size cap
+5c83f586 feat(desktop): call plugin composer key handlers first in composer_on_key_inner
+8ab35ebb feat(desktop): add composer-keys contract 1.23 (AddComposerKeyHandler)
 ```
 
 All paths are under `packages/desktop/`. The patch is 34 files, +889 −101. Without the files generated from the contract it is 20 files, +382 −8.
@@ -57,6 +57,10 @@ All paths are under `packages/desktop/`. The patch is 34 files, +889 −101. Wit
 After editing `contract.json`, regenerate with `cargo run -p opencode-plugin-spec -- --write` and check with `-- --check`.
 
 ## Build and run
+
+Clone the fork with `git clone --branch feat/composer-key-handler --single-branch https://github.com/barreiroleo/opencode`.
+
+For a daily-use binary, build with `--profile release-thin` instead of `dev-fast`. It takes longer but runs at near-release speed.
 
 Needs a Rust toolchain (`rustc` 1.99 was used). From the fork's `packages/desktop`:
 
