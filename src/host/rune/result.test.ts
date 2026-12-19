@@ -26,3 +26,15 @@ describe("toRuneResult", () => {
     expect(toRuneResult({ ...edit, action: "submit" }, enter)).toEqual({ ...edit, action: "submit" })
   })
 })
+
+describe("toRuneResult decor", () => {
+  it("sends the decorations of a consumed key", () => {
+    const decor = { block: true, ranges: [{ start: 0, end: 2, kind: "visual" as const }] }
+    expect(toRuneResult({ consume: true, ops: [], decor }, { ...enter, key: "l" })).toEqual({ consume: true, ops: [], decor })
+    expect(toRuneResult({ consume: true, ops: [], decor: {} }, { ...enter, key: "l" })).toEqual({ consume: true, ops: [], decor: {} })
+  })
+
+  it("leaves the field out when the key has none", () => {
+    expect(toRuneResult({ consume: true, ops: [] }, { ...enter, key: "l" })).not.toHaveProperty("decor")
+  })
+})

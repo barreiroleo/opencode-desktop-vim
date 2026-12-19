@@ -119,3 +119,17 @@ describe("RecordingHost outside a key", () => {
     expect(delivered).toEqual([{ consume: true, ops: [{ kind: "replace", start: 1, stop: 1, text: "XY" }], reveal: true, selection: { anchor: 2, focus: 2 } }])
   })
 })
+
+describe("RecordingHost realRanges", () => {
+  it("maps unit spans to UTF-16 ranges that keep a surrogate pair whole", () => {
+    const host = new RecordingHost()
+    host.begin(view("a😀b\nc😀d"))
+    expect(host.realRanges([[1, 2], [5, 6]])).toEqual([[1, 3], [6, 8]])
+  })
+
+  it("covers the whole pill of a unit and drops empty spans", () => {
+    const host = new RecordingHost()
+    host.begin(view("a @file z", 0, 0, [{ start: 2, stop: 7, id: "f" }]))
+    expect(host.realRanges([[2, 3], [4, 4]])).toEqual([[2, 7]])
+  })
+})
