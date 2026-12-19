@@ -1,0 +1,12 @@
+[package]
+name = "psychoscript-suite"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+# Runs a bundled script in the same Psychoscript the Rune fork pins (psychoscript 0.9.0 in the fork's Cargo.lock).
+[dependencies]
+psychoscript = { git = "https://github.com/anomalyco/psychoscript", rev = "8e22e3f360341c831c7483b6fa3589da310fd180", default-features = false, features = ["compiler"] }
+
+[profile.release]
+opt-level = 3

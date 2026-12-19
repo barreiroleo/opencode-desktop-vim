@@ -1,0 +1,30 @@
+# Runs the host-neutral tests in Psychoscript, the VM of the Rune plugin runtime, and checks the engine bundle.
+# The runner pins the psychoscript revision of the Rune fork (tools/psychoscript-suite/Cargo.toml).
+name: psychoscript
+
+on:
+  pull_request:
+  push:
+    branches: [master, rune]
+  workflow_dispatch:
+
+jobs:
+  psychoscript:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run check:psychoscript
+      - run: npm run build:engine-bundle
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            tools/psychoscript-suite/target
+          key: psychoscript-${{ hashFiles('tools/psychoscript-suite/Cargo.toml', 'tools/psychoscript-suite/Cargo.lock') }}
+      - run: scripts/run-psychoscript-suite.sh
