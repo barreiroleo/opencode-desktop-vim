@@ -4,7 +4,7 @@ Differences from Vim and limits of the Rune version. The scenarios in [e2e-rune]
 
 ## Missing
 
-- No block caret, no mode colour on the composer's edge and no yank flash. They need host decorations that do not exist yet. The `composer.modeBorder` option is reserved and does nothing.
+- No block caret, no mode colour on the composer's edge and no range flash for a yank (the `yankFlash` note stands in). Visual block is not painted, because the host's native selection is one contiguous range. The painted selection has no accent colour. They need host decorations that do not exist yet. The `composer.modeBorder` option is reserved and does nothing.
 - `Ctrl-R {register}` does not work in the command line.
 - `U` shows "Not supported". `z` commands are not supported.
 - Search has no incremental highlight.

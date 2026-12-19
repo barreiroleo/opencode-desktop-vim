@@ -41,6 +41,7 @@ Pass them as the plugin's options in `opencode.json`, either flat or under a `vi
 | --- | --- | --- |
 | `composer.modeIndicator` | `true` | Shows the mode and the pending keys at the right end of the composer toolbar, coloured by mode. |
 | `composer.modeBorder` | `true` | Reserved for the mode colour on the composer's edge. It does nothing yet, see [Known differences](#known-differences-from-vim). |
+| `yankFlash` | `true` | A brief note (`6 chars yanked`, `2 lines yanked`) for 0.8 s after a yank, in the message row. It stands in for the range flash of the DOM version. |
 | `statusBar` | `false` | Shows a bar at the bottom of the window with the mode and the pending keys. It also takes the command line and messages from the row above the composer. |
 
 Values must be booleans. An invalid value logs a warning and falls back to the default.
@@ -54,7 +55,8 @@ Run `/vim` in the prompt, use "Toggle Vim mode" in the command palette, or the s
 The scenarios in [e2e-rune](e2e-rune/README.md) check these in the real patched app. Their expected values were confirmed with `nvim --headless --clean`.
 
 - Normal mode editing: `x`, `dd`, counts, `cw`, `ciw`, `dw`, `~`, `.` repeat, `u` and `Ctrl-R`, with one undo step per change and per put.
-- Visual mode, including a backward selection (`$vhd`).
+- Visual mode, charwise and linewise, painted as the composer's native selection (backward too, and `V` over whole lines). Visual block works but is not painted.
+- A short note after a yank (`yankFlash` option).
 - `yy` and `p` through the system clipboard.
 - Ex commands that edit text (`:s`, `:%s///g`, `:d`, ranges).
 - Search with `/`, `?`, `n`, `N`, `*`, `#` and `:noh`.
@@ -72,7 +74,7 @@ Unit tests cover the rest of the engine: registers, marks, macros, text objects,
 
 **Not there yet**
 
-- No block caret, no mode colour on the composer's edge and no yank flash. They need decorations the host does not offer yet (phase 10 of the rewrite).
+- No block caret, no mode colour on the composer's edge and no range flash for a yank (the `yankFlash` note stands in). Visual block is not painted, since a native selection is one contiguous range, and the painted selection has no accent colour. They need decorations the host does not offer yet (phase 10 of the rewrite).
 - `Ctrl-R {register}` is not available in the command line.
 
 **Different from Vim**
