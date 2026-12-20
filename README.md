@@ -2,6 +2,10 @@
 
 Vim editing for the prompt of OpenCode Desktop. It has normal, insert and visual modes (character, line and block), operators, text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search. The Vim behaviour comes from [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
 
+https://github.com/user-attachments/assets/5e7a95f7-f753-44da-a54f-ce3326677688
+
+The demo uses [the patched Desktop build](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations) with plugin contract 1.24 for the block cursor and search highlights.
+
 > [!WARNING]
 > This branch (`rune`) is a Psychoscript plugin for the new OpenCode Desktop plugin runtime, Rune. **It needs a patched OpenCode Desktop.** Stock Desktop never hands plain letters or `Esc` to plugins, so a modal editor cannot work on it. The patch adds the `composer-keys` capability (plugin contract 1.23) and lives on the `feat/composer-key-handler` branch of a fork of `anomalyco/opencode`. See [docs/rune-fork.md](docs/rune-fork.md) for what it adds and how to build and run it, and [docs/upstream-proposal.md](docs/upstream-proposal.md) for the draft of its upstream proposal.
 >
