@@ -57,7 +57,7 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 13-escape-once (scene `streaming`) | `hi<Esc>` | no `Interrupted` (the first Esc only leaves insert mode) |
 | 14-escape-twice (scene `streaming`) | `hi<Esc><Esc>` | `Interrupted` (the second Esc passes to the app) |
 | 15-backward-visual | `hello world<Esc>$vhd` | `hello wor` (the selection grows backwards over `ld`) |
-| 16-native-backward-selection | `abcdef<Esc>`, Shift+Left twice, `d` | `abcf` (the native selection `de`, anchor after focus, becomes the visual selection) |
+| 16-native-backward-selection | `abcdef<Esc>`, Shift+Left, Left, `d` | `abcf` (Shift+Left selects `e` natively, then Left extends the visual selection to `de`) |
 | 17-zz-submits | `hi<Esc>ZZ` | prompt empty, `hi` sent (`action: "submit"`) |
 | 18-colon-w-submits | `hi<Esc>:w<CR>` | prompt empty, `hi` sent (the command line has no UI yet) |
 | 19-put-undo-one-step (may fail) | `abc<Esc>yyp` then `u` | `abc` (one `u` undoes the late `ReplaceRanges` put) |

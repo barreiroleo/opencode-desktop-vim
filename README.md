@@ -86,7 +86,7 @@ Unit tests cover the rest of the engine: registers, marks, macros, text objects,
 
 - A pill turns into plain text when a rewriting edit such as `>>` replaces the whole line.
 - `Ctrl-J` and `Shift+Enter` insert a line break as a separate undo step, so `u` after `ab<C-j>cd<Esc>` leaves `ab` and a line break, where Vim undoes the whole insert.
-- `<S-Left>` and `<S-Right>` extend a native selection. The key that turns an existing native selection into a visual one is not applied as a movement, so two `Shift+Left` after `Esc` select one character, not two (scenario 16 fails on this).
+- After `Esc`, `Shift+Left` starts a native selection. Release `Shift` and press `Left` or `h` to extend it in visual mode. Repeating `Shift+Left` leaves the selection unchanged.
 - `k` on the first line of a single-line prompt moves the caret to column 0, where Vim keeps the column.
 - `U` has no equivalent and shows "Not supported". `z` commands are not supported.
 - Search has no incremental highlight, and `*` and `#` show no echo because the engine keeps their pattern in its own syntax.

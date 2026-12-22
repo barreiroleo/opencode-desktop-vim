@@ -18,7 +18,7 @@ Differences from Vim and limits of the Rune version. The scenarios in [e2e-rune]
 
 - A mention pill becomes plain text when a rewriting edit such as `>>` or `~` covers its line.
 - `Ctrl-J` and `Shift+Enter` are a separate undo step. `u` after `ab<C-j>cd<Esc>` leaves `ab` and a line break.
-- Two `Shift+Left` after `Esc` select one character, not two, because the key that turns a native selection into a visual one is not applied as a movement (scenario 16 fails on this).
+- After `Esc`, repeated `Shift+Left` presses select only one character. Release `Shift` and press `Left` or `h` to extend the selection.
 - `k` on the first line of a single-line prompt moves the caret to column 0.
 - `:s` reports "Found N matches…", the engine's wording.
 - The `W [1/2]` search message is not right-aligned as in Neovim.

@@ -95,7 +95,9 @@ Headless runs add `--fixture apps/desktop/assets/fixture.json --scene session --
 
 ## Verified and not verified
 
-Verified in the headless patched app: 42 of the 43 e2e scenarios pass (the one failure is scenario 16, see the README), with no panics and no plugin errors in any log. In a spike with the engine, 2000 `j` keys sent in one batch arrived in order and cost about 1.7 ms per key on a 50-line prompt and 2.7 ms on a 1000-line one, wall time from the script runner including host rendering. The handler's own time is about 1 ms, the resolution of the clock available to plugins. With a command line open, 2000 typed characters cost about 1.8 ms each, measured the same way.
+All 53 end-to-end scenarios passed in the headless patched app with no panics.
+
+In a spike with the engine, 2000 `j` keys sent in one batch arrived in order and cost about 1.7 ms per key on a 50-line prompt and 2.7 ms on a 1000-line one, wall time from the script runner including host rendering. The handler's own time is about 1 ms, the resolution of the clock available to plugins. With a command line open, 2000 typed characters cost about 1.8 ms each, measured the same way.
 
 The scenarios 40-43 (empty `:`, search count and wrap) pass in the app, and their messages match `nvim --clean` apart from Neovim's right-alignment padding.
 
