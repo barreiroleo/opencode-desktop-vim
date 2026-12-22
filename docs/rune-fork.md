@@ -1,10 +1,10 @@
 # The patched OpenCode Desktop
 
-The Rune version of the plugin needs a Desktop with the `composer-keys` capability. Stock Desktop sends plain letters and `Esc` only to the composer's text field, so a plugin never sees them. The patch is the branch `feat/composer-key-handler`, based on upstream commit `fbfc332f` (`refactor(desktop): isolate plugin fs and net services behind PluginFsNetHost (#73299)`). It lives in the fork <https://github.com/barreiroleo/opencode>. Nothing of it has been proposed upstream yet, see [upstream-proposal.md](upstream-proposal.md).
+The Rune plugin uses `composer-keys` from the fork’s [feat/composer-decorations branch](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations). This lets Vim handle plain letters and `Esc` in the composer. See the [draft upstream proposal](upstream-proposal.md).
 
 ## What the patch adds
 
-It raises the plugin contract from 1.22 to 1.23 (`packages/desktop/crates/opencode-plugin-spec/contract.json`, the source of the generated declarations, schema, docs and Rust decoders).
+The manifest targets fork contract 1.23 for key handling. The plugin uses `Composer.SetDecorations` when available (1.24 and later). `types/opencode.d.ts` is a verbatim copy of `packages/desktop/plugins/opencode.d.ts` from fork commit `6a2c6d7510` (1.25). The fork generates it from `packages/desktop/crates/opencode-plugin-spec/contract.json`.
 
 ```ts
 // capability "composer-keys", window half. Default-deny for user and package plugins.
@@ -58,11 +58,15 @@ After editing `contract.json`, regenerate with `cargo run -p opencode-plugin-spe
 
 ## Build and run
 
-Clone the fork with `git clone --branch feat/composer-key-handler --single-branch https://github.com/barreiroleo/opencode`.
+Clone the fork with `git clone --branch feat/composer-decorations --single-branch https://github.com/barreiroleo/opencode`.
 
-For a daily-use binary, build with `--profile release-thin` instead of `dev-fast`. It takes longer but runs at near-release speed.
+For daily use, run this command from `packages/desktop` with Rust installed. The stable channel uses `~/.local/share/rune-opencode.stable` on Linux. Without it, Desktop opens the development profile and your active projects may appear to be missing.
 
-Needs a Rust toolchain (`rustc` 1.99 was used). From the fork's `packages/desktop`:
+```sh
+OPENCODE_RUNE_BUILD_CHANNEL=stable cargo build --locked --profile release-thin -p opencode-desktop --bin opencode-desktop
+```
+
+For development and end-to-end tests, build with `knobs` in the same directory:
 
 ```sh
 OPENCODE_RUNE_BUNDLE_I18N=1 cargo build --profile dev-fast -p opencode-desktop --no-default-features --features knobs

@@ -7,13 +7,13 @@ https://github.com/user-attachments/assets/5e7a95f7-f753-44da-a54f-ce3326677688
 The demo uses [the patched Desktop build](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations) with plugin contract 1.24 for the block cursor and search highlights.
 
 > [!WARNING]
-> This branch (`rune`) is a Psychoscript plugin for the new OpenCode Desktop plugin runtime, Rune. **It needs a patched OpenCode Desktop.** Stock Desktop never hands plain letters or `Esc` to plugins, so a modal editor cannot work on it. The patch adds the `composer-keys` capability (plugin contract 1.23) and lives on the `feat/composer-key-handler` branch of a fork of `anomalyco/opencode`. See [docs/rune-fork.md](docs/rune-fork.md) for what it adds and how to build and run it, and [docs/upstream-proposal.md](docs/upstream-proposal.md) for the draft of its upstream proposal.
+> **Rune requires the [patched OpenCode Desktop](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations).** The fork gives plugins access to plain letters and `Esc` through `composer-keys`. See the [build instructions](docs/rune-fork.md) and [draft upstream proposal](docs/upstream-proposal.md).
 >
 > The Electron-based plugin for OpenCode Desktop 2.4.x stays on `master`, which is the default branch.
 
 ## Requirements
 
-- A build of the patched Desktop (contract 1.23 with `composer-keys`). Without it the plugin loads but gets no keys, and the host asks to trust a capability it does not know.
+- The fork with `composer-keys` (contract 1.23 or later). Decorations require 1.24 or later. The plugin is type-checked against the fork’s 1.25 declarations.
 - Node and npm, to build the plugin.
 
 Nothing is published yet. The plugin has to be built from a checkout.

@@ -50,4 +50,4 @@ Not measured: a real window and keyboard, IME, key auto-repeat, macOS and Window
 - Fewer `action`s, or none, if you would rather expose `ctx.commands.run` with stable command ids.
 - A different name or capability.
 
-I can open a PR from the branch `feat/composer-key-handler`, split into the contract, the host and the toolbar fix, and adapt it to whatever shape you prefer.
+I can split the key handling changes from `feat/composer-decorations` into separate commits for the contract, the host and the toolbar fix.

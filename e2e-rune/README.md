@@ -1,6 +1,6 @@
 # Headless e2e of the Rune plugin
 
-Each scenario types keys into the real composer of the fork's desktop app (contract 1.23) and checks the prompt's text in the `--tree` dump. Nothing here runs in CI yet, because it needs the fork's binary.
+Each scenario types keys into the fork’s desktop composer and checks the prompt text in the `--tree` dump. The suite requires the fork’s `composer-keys` capability (1.23 or later). Scenarios marked 1.24 also require decorations. The 1.25 fork supports both. These tests require a desktop binary and run outside CI.
 
 ## Run
 
