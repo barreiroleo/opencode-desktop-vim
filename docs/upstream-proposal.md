@@ -25,7 +25,6 @@ Composer.Pills(), Composer.UndoDepth(), Composer.ReplaceRanges(ops, selection?)
 - The handler is synchronous and runs first in `composer_on_key_inner`. `true` or `consume: true` takes the key. A throw, a Promise or anything else passes it on untouched.
 - The result is declarative. The host applies the edits, the selection and `reveal` in the same key event, as one undo group, and then an optional `action` (`submit`, `historyPrev`, `newline`...). So a plugin never races the host's own handling and needs no event-loop round trip per key.
 - `Pills` and `UndoDepth` let a plugin treat a mention as one unit and undo as the composer does. `ReplaceRanges` applies the same edits for work that finishes later, such as a put that waits for the clipboard.
-- The toolbar fix is separate. A `composer.toolbar` slot that changed was not redrawn, because the host cached the region. It is 4 files, +16 −3.
 
 ### Precedent
 
@@ -50,4 +49,4 @@ Not measured: a real window and keyboard, IME, key auto-repeat, macOS and Window
 - Fewer `action`s, or none, if you would rather expose `ctx.commands.run` with stable command ids.
 - A different name or capability.
 
-I can split the key handling changes from `feat/composer-decorations` into separate commits for the contract, the host and the toolbar fix.
+I can split the key handling changes from `feat/composer-decorations` into separate commits for the contract and the host.

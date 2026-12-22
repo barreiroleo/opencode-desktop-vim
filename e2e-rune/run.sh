@@ -9,7 +9,7 @@ set -uo pipefail
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 root="$(dirname "$here")"
 BIN="${BIN:-/mnt/shared/tmp/oc-target/dev-fast/opencode-desktop}"
-FORK="${FORK:-/mnt/shared/tmp/oc-fork/packages/desktop}"
+FORK="${FORK:-/mnt/shared/develop/opencode/packages/desktop}"
 OUT="${OUT:-/tmp/opencode/e2e-rune}"
 plugins="$root/dist/rune-plugin"
 mkdir -p "$OUT"

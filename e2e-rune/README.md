@@ -14,7 +14,7 @@ e2e-rune/run.sh           # all scenarios, or: e2e-rune/run.sh 01-delete-char 12
 | Variable | Default |
 |---|---|
 | `BIN` | `/mnt/shared/tmp/oc-target/dev-fast/opencode-desktop` (build of the fork with `composer-keys`, see below) |
-| `FORK` | `/mnt/shared/tmp/oc-fork/packages/desktop` (the fixture is read from there) |
+| `FORK` | `/mnt/shared/develop/opencode/packages/desktop` (the fixture is read from there) |
 | `OUT` | `/tmp/opencode/e2e-rune` (per scenario: `.log`, `.status`, `.tree.json`, `.png`) |
 
 Build of the binary, from the fork's `packages/desktop`:
@@ -26,7 +26,7 @@ OPENCODE_RUNE_BUNDLE_I18N=1 /mnt/shared/tmp/oc-cargo.sh cargo build --profile de
 The same invocation of one scenario by hand:
 
 ```sh
-cd /mnt/shared/tmp/oc-fork/packages/desktop
+cd /mnt/shared/develop/opencode/packages/desktop
 /mnt/shared/tmp/oc-target/dev-fast/opencode-desktop --fixture apps/desktop/assets/fixture.json --scene session \
   --plugin-dir /home/leonardo/develop/plugins/opencode-desktop-vim/dist/rune-plugin \
   --script /home/leonardo/develop/plugins/opencode-desktop-vim/e2e-rune/scripts/01-delete-char.json \

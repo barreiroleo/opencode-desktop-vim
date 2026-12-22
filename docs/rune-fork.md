@@ -4,7 +4,7 @@ The Rune plugin uses `composer-keys` from the fork’s [feat/composer-decoration
 
 ## What the patch adds
 
-The manifest targets fork contract 1.23 for key handling. The plugin uses `Composer.SetDecorations` when available (1.24 and later). `types/opencode.d.ts` is a verbatim copy of `packages/desktop/plugins/opencode.d.ts` from fork commit `6a2c6d7510` (1.25). The fork generates it from `packages/desktop/crates/opencode-plugin-spec/contract.json`.
+The manifest targets fork contract 1.23 for key handling. The plugin uses `Composer.SetDecorations` when available (1.24 and later). `types/opencode.d.ts` is a verbatim copy of `packages/desktop/plugins/opencode.d.ts` from fork commit `6402260e4a` (1.25). The fork generates it from `packages/desktop/crates/opencode-plugin-spec/contract.json`.
 
 ```ts
 // capability "composer-keys", window half. Default-deny for user and package plugins.
@@ -28,22 +28,10 @@ Composer.ReplaceRanges(ops, selection?): boolean   // the same edits outside a k
 - `true`, or a result with `consume: true`, takes the key. Anything else (false, nothing, a throw, a Promise) lets it through and applies nothing.
 - Consecutive `replace` ops form one undo step. A range that cuts a pill grows to cover it.
 - The edits, the selection, `reveal` and `action` happen in the same key event, so a batch of keys cannot interleave with them.
-- A fix for the composer toolbar: a `composer.toolbar` slot that changed was not redrawn because the host cached the region.
 
 ## Commits
 
-```
-f20d3cd2 fix(desktop): re-render the cached composer toolbar region when a composer.toolbar plugin slot changes
-cc88f492 feat(desktop): add popover/selection to composer key events, key result actions and Composer.ReplaceRanges
-59976f36 refactor(desktop): move composer key services into services/composer/
-216c3767 fix(desktop): annotate the collected pills type in Composer.Pills
-f0330c75 feat(desktop): add undo/redo edit ops, Composer.UndoDepth and Composer.Pills to composer-keys
-7c3004c1 refactor(desktop): keep composer key edits in services to stay under the file-size cap
-5c83f586 feat(desktop): call plugin composer key handlers first in composer_on_key_inner
-8ab35ebb feat(desktop): add composer-keys contract 1.23 (AddComposerKeyHandler)
-```
-
-All paths are under `packages/desktop/`. The patch is 34 files, +889 −101. Without the files generated from the contract it is 20 files, +382 −8.
+The branch is a linear series of commits on top of upstream `dev`. List them from the fork with `git log --oneline upstream/dev..feat/composer-decorations`. All paths are under `packages/desktop/`.
 
 | Area | Files |
 |---|---|
@@ -51,7 +39,6 @@ All paths are under `packages/desktop/`. The patch is 34 files, +889 −101. Wit
 | Services | `apps/desktop/src/plugin_host/services/composer/{mod,keys,edit,action}.rs`, `services/mod.rs` |
 | Composer service | `apps/desktop/src/plugin_host/native/browser/composer.rs` (`Pills`, `UndoDepth`, `ReplaceRanges`) |
 | Capability | `crates/opencode-plugin-runtime/src/{capabilities,contribs,dormant}.rs`, `apps/desktop/src/plugin_host/{bridge/ctx,runtime/trust,scopes}.rs`, `crates/opencode-i18n/locales/rune/en.json` |
-| Toolbar fix | `apps/desktop/src/plugin_host/{mod.rs,ui/slots.rs,ui/slots/panel_slots.rs}`, `apps/desktop/src/shell/view/composer/toolbar.rs` |
 | Contract | `crates/opencode-plugin-spec/contract.json`, regenerated `crates/opencode-plugin-spec/docs/api.md`, `crates/opencode-plugin-spec/src/generated/*`, `crates/opencode-plugin-runtime/src/generated/*`, `plugins/opencode.d.ts`, `plugins/plugin.schema.json` |
 
 After editing `contract.json`, regenerate with `cargo run -p opencode-plugin-spec -- --write` and check with `-- --check`.
