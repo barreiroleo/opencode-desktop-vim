@@ -1,10 +1,11 @@
 import type { ComposerDecorationRange, ComposerDecorations } from "./key-result"
 import type { Span } from "./ports"
+import type { StatusMode } from "./status"
 import { YANK_FLASH_MS, type Schedule } from "./yank-flash"
 
 /** What a key wants painted, as real UTF-16 ranges. */
 export interface DecorationWish {
-  block: boolean
+  mode: StatusMode
   visual: readonly Span[]
   yank: readonly Span[]
   /** The matches of the current search. Absent means none. */
@@ -14,10 +15,11 @@ export interface DecorationWish {
 const range = (kind: ComposerDecorationRange["kind"]) => ([start, end]: Span): ComposerDecorationRange => ({ start, end, kind })
 
 /** Search ranges come first so the selection and the yank flash, which come later, are painted over them. */
-function build({ block, visual, yank, search = [] }: DecorationWish): ComposerDecorations {
+function build({ mode, visual, yank, search = [] }: DecorationWish): ComposerDecorations {
   const ranges = [...search.map(range("search")), ...visual.map(range("visual")), ...yank.map(range("yank"))]
   const decor: ComposerDecorations = {}
-  if (block) decor.block = true
+  if (mode === "normal" || mode === "visual-block") decor.block = true
+  if (mode === "replace") decor.underline = true
   if (ranges.length) decor.ranges = ranges
   return decor
 }

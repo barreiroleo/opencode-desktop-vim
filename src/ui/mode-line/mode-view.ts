@@ -1,8 +1,8 @@
-import type { Mode } from "../../core/ports"
-import type { StatusView } from "../../core/status"
+import type { StatusMode, StatusView } from "../../core/status"
 
-const LABELS: Record<Mode, string> = {
+const LABELS: Record<StatusMode, string> = {
   insert: "INSERT",
+  replace: "REPLACE",
   normal: "NORMAL",
   visual: "VISUAL",
   "visual-line": "VISUAL LINE",
@@ -18,7 +18,7 @@ export interface ModeView {
 }
 
 /** The mode as Vim's mode line writes it. */
-export const modeLabel = (mode: Mode) => `-- ${LABELS[mode]} --`
+export const modeLabel = (mode: StatusMode) => `-- ${LABELS[mode]} --`
 
 /** The mode, then the keys waiting for more (showcmd). Insert is suspended during Ctrl-O. */
 export function modeText({ mode, keys, oneShot }: Pick<StatusView, "mode" | "keys" | "oneShot">): string {
@@ -35,6 +35,7 @@ export function chipText({ mode, keys, oneShot }: Pick<StatusView, "mode" | "key
 function toneOf({ mode, oneShot, commandLine }: StatusView): Tone {
   if (commandLine) return "command"
   if (oneShot) return "normal"
+  if (mode === "replace") return "insert"
   return mode === "insert" || mode === "normal" ? mode : "visual"
 }
 

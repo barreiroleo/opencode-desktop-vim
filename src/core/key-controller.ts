@@ -5,11 +5,12 @@ import { routeKey, type KeyRoute } from "./key-policy"
 import type { HostCommand, Key, Mode, Span, VimEngine } from "./ports"
 import { RecordingHost } from "./recording/recording-host"
 import type { Schedule } from "./yank-flash"
+import type { StatusMode } from "./status"
 
 export interface KeyControllerDeps {
   engine: VimEngine
   /** Called whenever the engine's mode may have changed, with the new mode. */
-  onMode?: (mode: Mode) => void
+  onMode?: (mode: StatusMode) => void
   /** Edits the engine makes after its key returned (a clipboard read that finished). The host applies them as a late edit. */
   onDeferred?: (result: KeyResult) => void
   visibleLines?: number
@@ -34,7 +35,7 @@ export class KeyController {
   private readonly decor: Decorations | undefined
   private enabled = true
   private focused = false
-  private published: Mode
+  private published: StatusMode
   /** What the last handled key left, to tell when the user moved the caret or edited the text on their own. */
   private left: { text: string; caret: number } | undefined
   /** The selection the last result asked the host to paint for a visual mode. It is the plugin's own, not the user's. */
@@ -42,7 +43,7 @@ export class KeyController {
 
   constructor(private readonly deps: KeyControllerDeps) {
     this.host = new RecordingHost({ onDeferred: deps.onDeferred && ((result) => this.deferred(result)), visibleLines: deps.visibleLines })
-    this.published = deps.engine.mode()
+    this.published = this.statusMode()
     const { decorations } = deps
     if (decorations) this.decor = new Decorations(decorations.push, decorations.schedule)
   }
@@ -84,9 +85,8 @@ export class KeyController {
     this.publish()
   }
 
-  /** The composer gained focus: the block caret of normal mode comes back. The engine left its visual modes on blur. */
   gainFocus() {
-    if (this.enabled) this.decor?.show({ block: this.blockCaret(), visual: [], yank: [], search: this.searchRanges() })
+    if (this.enabled) this.decor?.show(this.paintWish())
   }
 
   onKey(key: Key, view: HostView): KeyResult {
@@ -154,7 +154,7 @@ export class KeyController {
     this.deps.onDeferred?.(result)
     if (!this.decor || !result.ops.length) return
     this.decor.invalidate()
-    this.decor.show({ block: this.blockCaret(), visual: [], yank: [], search: this.searchRanges() })
+    this.decor.show(this.paintWish())
   }
 
   private engineKey(key: Key): KeyResult {
@@ -168,10 +168,18 @@ export class KeyController {
     return this.decorated(this.host.finish(consumed, engine.visualSelection?.()), wish)
   }
 
-  /** The block caret of normal mode, and of visual block, whose engine selection is collapsed. `v` and `V` keep the native selection. */
-  private blockCaret(): boolean {
-    const mode = this.deps.engine.mode()
-    return mode === "normal" || mode === "visual-block"
+  private statusMode(): StatusMode {
+    const { engine } = this.deps
+    const mode = engine.mode()
+    return mode === "insert" && engine.overwriting?.() ? "replace" : mode
+  }
+
+  private paintWish(visual: Span[] = [], yank: Span[] = []): DecorationWish {
+    const mode = this.statusMode()
+    // Native typing can leave the engine's search offsets stale.
+    const typing = mode === "insert" || mode === "replace"
+    const search = typing ? [] : this.host.realRanges(this.deps.engine.searchSpans?.() ?? [])
+    return { mode, visual, yank, search }
   }
 
   /** What the key leaves painted. Ranges come from the engine in units, and only while the key left the text as it was. */
@@ -181,17 +189,7 @@ export class KeyController {
     const keep = !this.host.edited
     const visual = keep ? this.host.realRanges(engine.blockSpans?.() ?? []) : []
     const yank = keep && decorations.yankFlash ? this.host.realRanges(engine.yankedSpans?.() ?? []) : []
-    return { block: this.blockCaret(), visual, yank, search: this.searchRanges() }
-  }
-
-  /**
-   * The search matches as real ranges. The engine takes them from its own text, which is the shadow's once the key
-   * ran, so they hold after an edit too. Insert mode types natively, so the engine's text can be behind.
-   */
-  private searchRanges(): Span[] {
-    const { engine, decorations } = this.deps
-    if (!decorations || engine.mode() === "insert") return []
-    return this.host.realRanges(engine.searchSpans?.() ?? [])
+    return this.paintWish(visual, yank)
   }
 
   /** A key the host lets through cannot carry decorations, so a change reaches it directly. */
@@ -218,7 +216,7 @@ export class KeyController {
   }
 
   private publish() {
-    const mode = this.deps.engine.mode()
+    const mode = this.statusMode()
     if (mode === this.published) return
     this.published = mode
     this.deps.onMode?.(mode)

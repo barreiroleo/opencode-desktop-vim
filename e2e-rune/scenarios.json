@@ -438,5 +438,15 @@
    "text": "abcd\nefgh"
   },
   "host": "1.24"
+ },
+ {
+  "name": "54-replace-caret",
+  "scene": "session",
+  "at": 1.75,
+  "expect": {
+   "text": "xbcd",
+   "contains": "REPLACE"
+  },
+  "host": "1.25"
  }
 ]

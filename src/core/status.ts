@@ -1,5 +1,7 @@
 import type { CommandLineView, Mode } from "./ports"
 
+export type StatusMode = Mode | "replace"
+
 /** What the user is told besides the mode. */
 export interface Feedback {
   /** A transient message, e.g. an unsupported command. */
@@ -13,7 +15,7 @@ export interface Feedback {
 }
 
 export interface StatusView {
-  mode: Mode
+  mode: StatusMode
   keys: string
   message: string
   oneShot: boolean
@@ -48,7 +50,7 @@ export class StatusLine implements Feedback {
     return this.view
   }
 
-  setMode(mode: Mode) {
+  setMode(mode: StatusMode) {
     this.update({ mode })
   }
 

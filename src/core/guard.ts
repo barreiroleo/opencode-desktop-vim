@@ -62,6 +62,10 @@ export class GuardedEngine implements VimEngine {
     return this.inner.visualSelection?.()
   }
 
+  overwriting(): boolean {
+    return this.inner.overwriting?.() ?? false
+  }
+
   blockSpans(): readonly Span[] {
     return this.inner.blockSpans?.() ?? []
   }

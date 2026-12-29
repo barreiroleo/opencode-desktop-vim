@@ -107,6 +107,10 @@ export class CmVimEngine implements VimEngine {
     return this.session.mode()
   }
 
+  overwriting(): boolean {
+    return !!this.session.cm.state.overwrite
+  }
+
   pending(): boolean {
     return !this.session.idle() || this.dialogs.isOpen
   }

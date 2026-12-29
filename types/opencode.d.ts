@@ -10245,10 +10245,15 @@ interface ComposerDecorationRange {
 /** What a plugin paints over the composer's text without changing its selection. Each value replaces everything the plugin painted before, and an empty one clears it. */
 interface ComposerDecorations {
     /**
-     * Draw a collapsed caret over the character after it, in inverted colors, instead of a bar. At the end of a line, at the end of the text and on a pill it draws a wide bar, and an empty composer keeps the native caret.
+     * Draw a block over the next character. Pills use a wide bar and empty prompts keep the default caret.
      * @since 1.24
      */
     block?: boolean;
+    /**
+     * Underline the character at the caret. Takes precedence over block.
+     * @since 1.25
+     */
+    underline?: boolean;
     /**
      * Ranges to paint, any number of them, such as one per line of a block selection.
      * @since 1.24

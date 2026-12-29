@@ -98,6 +98,7 @@ The composer starts in insert mode, so typed text goes in natively. `<Esc>` ente
 | 51-visual-block-insert (host 1.24) | same text, `gg0<C-v>jIX<Esc>` | `Xabcd` newline `Xefgh` |
 | 52-visual-block-append (host 1.24) | same text, `gg0l<C-v>jAX<Esc>` | `abXcd` newline `efXgh` |
 | 53-visual-block-painted (host 1.24) | same text, `gg0<C-v>lj` | prompt unchanged, and the `.png` shows two ranges over `ab` and `ef` and a block caret |
+| 54-replace-caret (host 1.25) | `abcd<Esc>0Rx` | `xbcd`. Check the screenshot for an underline beneath `b`. |
 
 The expected texts of 26-35 and the messages of 41-43 were confirmed with `nvim --headless --clean`.
 

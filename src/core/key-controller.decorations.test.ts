@@ -5,6 +5,18 @@ const rigFor = (text: string, options: { cursor?: number; yankFlash?: boolean; m
   createControllerRig(text, { guarded: true, cursor: options.cursor, mode: options.mode, decorations: { yankFlash: options.yankFlash ?? true } })
 
 describe("KeyController decorations", () => {
+  it("underlines the caret during Replace and restores the block on Escape", async () => {
+    const rig = rigFor("abc")
+    await rig.press("R")
+    expect(rig.decor.shown).toEqual({ underline: true })
+    await rig.press("x")
+    expect(rig.decor.shown).toEqual({ underline: true })
+    await rig.press("<Esc>")
+    expect(rig.decor.shown).toEqual({ block: true })
+    await rig.press("i")
+    expect(rig.decor.shown).toEqual({})
+  })
+
   it("asks for the block caret in normal mode and drops it in insert mode", async () => {
     const rig = rigFor("abc")
     await rig.press("l")

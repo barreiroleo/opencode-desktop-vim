@@ -19,6 +19,7 @@ export interface ComposerDecorationRange {
  */
 export interface ComposerDecorations {
   block?: boolean
+  underline?: boolean
   ranges?: ComposerDecorationRange[]
 }
 
