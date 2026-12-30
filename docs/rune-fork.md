@@ -1,22 +1,27 @@
 # The patched OpenCode Desktop
 
-The Rune plugin uses `composer-keys` from the fork’s [feat/composer-decorations branch](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations). This lets Vim handle plain letters and `Esc` in the composer. See the [draft upstream proposal](upstream-proposal.md).
+Build [dev-vim](https://github.com/barreiroleo/opencode/tree/dev-vim) for the complete plugin API. It merges three branches based on upstream `dev`:
+
+- `feat/composer-keys` lets plugins handle keystrokes and trigger composer actions.
+- `feat/composer-edits` adds range edits, undo history and mention pill positions.
+- `feat/composer-visuals` adds native caret shapes and highlights.
+
+The integration branch also applies edits and decorations synchronously in the key handler.
 
 ## What the patch adds
 
-The manifest targets fork contract 1.23 for key handling. The plugin uses `Composer.SetDecorations` when available (1.24 and later). `types/opencode.d.ts` is a verbatim copy of `packages/desktop/plugins/opencode.d.ts` from fork commit `6402260e4a` (1.25). The fork generates it from `packages/desktop/crates/opencode-plugin-spec/contract.json`.
+`dev-vim` exposes contract 1.24. The plugin manifest declares 1.23 and the bundled TypeScript declarations describe 1.25. Use the fork’s `packages/desktop/crates/opencode-plugin-spec/contract.json` to check the runtime API.
 
 ```ts
-// capability "composer-keys", window half. Default-deny for user and package plugins.
 ctx.AddComposerKeyHandler({
   id: "vim",
   order: 0, // ascending, ties by plugin id
-  // Synchronous, called for every key in the composer outside IME composition, before the host handles it.
+  // IME composition, pending key sequences and keys consumed by overlays bypass this handler.
   onKey(e: ComposerKeyEvent): ComposerKeyResult | boolean | void,
 })
 
 ComposerKeyEvent  { key, text?, shift, ctrl, alt, meta, mod, repeat, popoverOpen, anchor, focus }  // offsets in UTF-16 units
-ComposerKeyResult { consume, ops?: ComposerEditOp[], selection?: {anchor, focus}, reveal?, action? }
+ComposerKeyResult { consume, ops?: ComposerEditOp[], selection?: {anchor, focus}, reveal?, decor?: ComposerDecorations, action? }
 ComposerEditOp    { kind: "replace" | "undo" | "redo", start?, stop?, text? }
 // action: "submit" | "historyPrev" | "historyNext" | "newline" | "suggestNext" | "suggestPrev" | "suggestAccept"
 
@@ -31,21 +36,21 @@ Composer.ReplaceRanges(ops, selection?): boolean   // the same edits outside a k
 
 ## Commits
 
-The branch is a linear series of commits on top of upstream `dev`. List them from the fork with `git log --oneline upstream/dev..feat/composer-decorations`. All paths are under `packages/desktop/`.
+Run `git log --first-parent --merges --oneline dev-vim` to inspect the integration merges. All paths below are relative to `packages/desktop/`.
 
 | Area | Files |
 |---|---|
-| Hook | `apps/desktop/src/shell/view/composer/keys.rs` (first statement of `composer_on_key_inner`) |
+| Hook | `apps/desktop/src/shell/view/composer/keys.rs` (`composer_on_key_inner`) |
 | Services | `apps/desktop/src/plugin_host/services/composer/{mod,keys,edit,action}.rs`, `services/mod.rs` |
 | Composer service | `apps/desktop/src/plugin_host/native/browser/composer.rs` (`Pills`, `UndoDepth`, `ReplaceRanges`) |
-| Capability | `crates/opencode-plugin-runtime/src/{capabilities,contribs,dormant}.rs`, `apps/desktop/src/plugin_host/{bridge/ctx,runtime/trust,scopes}.rs`, `crates/opencode-i18n/locales/rune/en.json` |
+| Decorations | `apps/desktop/src/plugin_host/services/composer/decor.rs`, `crates/session-view/src/composer/decor.rs` |
 | Contract | `crates/opencode-plugin-spec/contract.json`, regenerated `crates/opencode-plugin-spec/docs/api.md`, `crates/opencode-plugin-spec/src/generated/*`, `crates/opencode-plugin-runtime/src/generated/*`, `plugins/opencode.d.ts`, `plugins/plugin.schema.json` |
 
 After editing `contract.json`, regenerate with `cargo run -p opencode-plugin-spec -- --write` and check with `-- --check`.
 
 ## Build and run
 
-Clone the fork with `git clone --branch feat/composer-decorations --single-branch https://github.com/barreiroleo/opencode`.
+Clone the fork with `git clone --branch dev-vim https://github.com/barreiroleo/opencode.git`.
 
 For daily use, run this command from `packages/desktop` with Rust installed. The stable channel uses `~/.local/share/rune-opencode.stable` on Linux. Without it, Desktop opens the development profile and your active projects may appear to be missing.
 
@@ -73,7 +78,7 @@ Headless runs add `--fixture apps/desktop/assets/fixture.json --scene session --
 
 | Command | What it checks |
 |---|---|
-| `npm test` | vitest, 50 files and 756 tests. The engine, the core, the Rune host with fake services, and Neovim parity where `nvim` is on the PATH |
+| `npm test` | Vitest checks the engine, core and Rune host with fake services. Neovim parity tests run when `nvim` is on the PATH. |
 | `npm run typecheck` | the plugin, the Rune plugin (`tsconfig.rune.json`) and the e2e folder |
 | `npm run build:rune` | `dist/rune-plugin/opencode-desktop-vim/{plugin.toml,init.js}` |
 | `npm run build:engine-bundle`, `npm run check:psychoscript` | the engine bundle, and a scan for constructs Psychoscript rejects |
@@ -82,7 +87,7 @@ Headless runs add `--fixture apps/desktop/assets/fixture.json --scene session --
 
 ## Verified and not verified
 
-All 53 end-to-end scenarios passed in the headless patched app with no panics.
+All 54 end-to-end scenarios passed on `dev-vim` commit `11271d659b` with no panics.
 
 In a spike with the engine, 2000 `j` keys sent in one batch arrived in order and cost about 1.7 ms per key on a 50-line prompt and 2.7 ms on a 1000-line one, wall time from the script runner including host rendering. The handler's own time is about 1 ms, the resolution of the clock available to plugins. With a command line open, 2000 typed characters cost about 1.8 ms each, measured the same way.
 
@@ -92,7 +97,7 @@ Not verified:
 
 - A real window, a real keyboard, IME and key auto-repeat. Only the headless script runner was used.
 - A handler that is slow, throws or returns a Promise. By reading the code they pass the key through, but they were not run.
-- Denying `composer-keys` to a user or package plugin, and several handlers ordered together.
+- Ordering multiple handlers.
 - Selections over emoji (UTF-16 surrogates) and over pills.
 - macOS and Windows.
 - The full `scripts/clippy.sh` of the fork. Without `-D warnings` nothing points at the patched files, and there are no Rust tests for the patch.
@@ -100,8 +105,11 @@ Not verified:
 
 ## Decorations (contract 1.24)
 
-The plugin paints through two host calls. A key result may carry `decor`, and `Composer.SetDecorations(decor)` sets the same value outside a key. Both take `ComposerDecorations`, which is `{ block?: boolean, ranges?: { start, end, kind: "visual" | "yank" | "search" }[] }` in UTF-16 code units, half open. `{}` clears everything, and an absent `decor` leaves what is painted unchanged.
+Key handlers return `decor`. Outside a key event, use `Composer.SetDecorations(decor)`. Pass `{}` to clear the plugin’s decorations or omit `decor` to keep them.
 
+`ComposerDecorations` accepts `block`, `underline` and up to 1,024 `ranges`. Each range has a `start`, an exclusive `end` in UTF-16 code units and a `kind` of `visual`, `yank` or `search`.
+
+- `underline` marks the character that Replace mode will overwrite.
 - `block` is true in normal mode and in visual block, where the engine's caret is collapsed. It is false in insert mode and in `v` and `V`, which keep the native selection.
 - In visual block the ranges are one `visual` range per line. They come from the engine in encoded units and are mapped with the recording shadow, so a range covers whole graphemes and whole pills.
 - A yank adds `yank` ranges. The plugin ends the flash 250 ms later with `SetDecorations`, from a host timer that every later key, blur or reset cancels. `yankFlash: false` sends no yank ranges.

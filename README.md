@@ -1,37 +1,33 @@
 # opencode-desktop-vim
 
-Vim editing for the prompt of OpenCode Desktop. It has normal, insert and visual modes (character, line and block), operators, text objects, registers, `.` repeat, macros, `:` commands and `/` `?` search. The Vim behaviour comes from [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core).
+Edit prompts in OpenCode Desktop with Vim’s Normal, Insert, Replace and Visual modes. The plugin uses [`@replit/codemirror-vim-core`](https://www.npmjs.com/package/@replit/codemirror-vim-core) for motions, operators, text objects, registers, macros, search and `:` commands.
+
+> [!IMPORTANT]
+> Use the [`rune` plugin](https://github.com/barreiroleo/opencode-desktop-vim/tree/rune) with the [`dev-vim` Desktop fork](https://github.com/barreiroleo/opencode/tree/dev-vim). Upstream Desktop lacks the composer key handlers Vim needs. [Build the fork](docs/rune-fork.md#build-and-run) before installing the plugin.
+>
+> For Electron-based OpenCode Desktop 2.4.x, use [`master`](https://github.com/barreiroleo/opencode-desktop-vim/tree/master).
 
 https://github.com/user-attachments/assets/5e7a95f7-f753-44da-a54f-ce3326677688
 
-The demo uses [the patched Desktop build](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations) with plugin contract 1.24 for the block cursor and search highlights.
-
-> [!WARNING]
-> **Rune requires the [patched OpenCode Desktop](https://github.com/barreiroleo/opencode/tree/feat/composer-decorations).** The fork gives plugins access to plain letters and `Esc` through `composer-keys`. See the [build instructions](docs/rune-fork.md) and [draft upstream proposal](docs/upstream-proposal.md).
->
-> The Electron-based plugin for OpenCode Desktop 2.4.x stays on `master`, which is the default branch.
-
-## Requirements
-
-- The fork with `composer-keys` (contract 1.23 or later). Decorations require 1.24 or later. The plugin is type-checked against the fork’s 1.25 declarations.
-- Node and npm, to build the plugin.
-
-Nothing is published yet. The plugin has to be built from a checkout.
-
 ## Install
 
+With Node.js and npm installed, build the plugin from the default branch:
+
 ```bash
+git clone --branch rune https://github.com/barreiroleo/opencode-desktop-vim.git
+cd opencode-desktop-vim
 npm install
 npm run build:rune   # writes dist/rune-plugin/opencode-desktop-vim/{plugin.toml,init.js}
 ```
 
-Start the patched Desktop with the plugin folder, which `--plugin-dir` scans for plugins:
+From the same directory, launch the `dev-vim` executable. Replace `/path/to/opencode` with the fork checkout. `--plugin-dir` scans the subdirectories of `dist/rune-plugin`.
 
 ```bash
-opencode-desktop --plugin-dir /path/to/opencode-desktop-vim/dist/rune-plugin
+/path/to/opencode/packages/desktop/target/release-thin/opencode-desktop \
+  --plugin-dir "$PWD/dist/rune-plugin"
 ```
 
-The plugin declares `capabilities = ["composer-keys", "clipboard-read"]`. A development run of the Desktop grants them. Otherwise the trust prompt lists them.
+Click the prompt, type `abcd`, press `Esc`, then type `0Rx`. The prompt should read `xbcd`, with `REPLACE` in the toolbar and an underline beneath `b`. Press `Esc` to return to Normal mode.
 
 ## Options
 
@@ -45,7 +41,7 @@ Pass them as the plugin's options in `opencode.json`, either flat or under a `vi
 | --- | --- | --- |
 | `composer.modeIndicator` | `true` | Shows the mode and the pending keys at the right end of the composer toolbar, coloured by mode. |
 | `composer.modeBorder` | `true` | Reserved for the mode colour on the composer's edge. It does nothing yet, see [Known differences](#known-differences-from-vim). |
-| `yankFlash` | `true` | Flashes the yanked range for 250 ms on a host with contract 1.24 decorations. On an older host it shows a brief note (`6 chars yanked`, `2 lines yanked`) for 0.8 s in the message row instead. |
+| `yankFlash` | `true` | Highlights yanked text for 250 ms. |
 | `statusBar` | `false` | Shows a bar at the bottom of the window with the mode and the pending keys. It also takes the command line and messages from the row above the composer. |
 
 Values must be booleans. An invalid value logs a warning and falls back to the default.
@@ -56,15 +52,14 @@ Run `/vim` in the prompt, use "Toggle Vim mode" in the command palette, or the s
 
 ## Features
 
-The scenarios in [e2e-rune](e2e-rune/README.md) check these in the real patched app. Their expected values were confirmed with `nvim --headless --clean`.
+The [Rune scenarios](e2e-rune/README.md) exercise these features in the patched app. Check screenshots to verify caret shapes and highlights.
 
 - Normal mode editing: `x`, `dd`, counts, `cw`, `ciw`, `dw`, `~`, `.` repeat, `u` and `Ctrl-R`, with one undo step per change and per put.
-- Visual mode, charwise and linewise, painted as the composer's native selection (backward too, and `V` over whole lines). Visual block (`Ctrl-V`) is painted with one range per line on a host with decorations.
-- Search highlight (Vim's `hlsearch`) on a host with decorations. A submitted `/` or `?` and a real `n`, `N`, `*` or `#` highlight the matches, up to 500, and `:noh` hides them until the next search. While `/` or `?` is open the matches of what is typed show, and Esc puts the earlier search back. Hosts without decorations show no highlight. The match count and `W` stay in the message row.
-- A block caret in normal mode and visual block, and a brief flash of the yanked range (`yankFlash` option). Hosts without `Composer.SetDecorations` (contract 1.23) get the native caret and a short yank note.
+- `R` enters Replace mode. Typing overwrites text under the underline caret. Normal and Visual block modes use a block caret.
+- `v` and `V` use the native character and line selections. `Ctrl-V` selects a rectangular block for deletion, insertion or appending.
+- `/` and `?` highlight matches as you type. `Esc` restores the previous search. `n`, `N`, `*` and `#` highlight matches, and `:noh` hides them until the next search.
 - `yy` and `p` through the system clipboard.
 - Ex commands that edit text (`:s`, `:%s///g`, `:d`, ranges).
-- Search with `/`, `?`, `n`, `N`, `*`, `#` and `:noh`.
 - A command line above the composer with the caret, history, `Esc` to cancel and Vim's messages, including `E486: Pattern not found`, the search echo with its wrap marker and count (`/foo W [1/2]`). An empty `:` followed by `Enter` does nothing.
 - `Enter`, `ZZ`, `:w`, `:wq` and `:x` in normal mode submit the prompt.
 - `Esc` in normal mode goes to the app, so it interrupts a running session (the first `Esc` of insert mode only leaves it).
@@ -73,13 +68,15 @@ The scenarios in [e2e-rune](e2e-rune/README.md) check these in the real patched 
 - `x` and `dw` treat a mention pill as one unit.
 - The mode and pending keys in the toolbar, and the optional status bar.
 
-Unit tests cover the rest of the engine: registers, marks, macros, text objects, block visual mode and the insert chords (`Ctrl-W`, `Ctrl-U`, `Ctrl-H`, `Ctrl-T`, `Ctrl-D`, `Ctrl-O`, `Ctrl-J` for a line break). The real app has not exercised them.
+Unit tests also cover registers, marks, macros, text objects and Insert mode shortcuts (`Ctrl-W`, `Ctrl-U`, `Ctrl-H`, `Ctrl-T`, `Ctrl-D`, `Ctrl-O` and `Ctrl-J` for a line break).
 
 ## Known differences from Vim
 
 **Not there yet**
 
-- No mode colour on the composer's edge. The painted selection of `v` and `V` has no accent colour, because it is the native selection. Decorations (block caret, visual block, yank and search ranges) need a host with contract 1.24. The search highlight is not drawn in insert mode, after `:s` or `:set hlsearch`, or past the first 500 matches. A pattern that is invalid while typing keeps showing the last valid one. When the composer regains focus it shows the matches of the last key, and a text changed meanwhile is corrected at the next key. A visual block painted by the plugin stays where it was until the next key if the user moves the caret with the mouse.
+- The composer border and native selections keep their standard colours.
+- Search highlights stop at 500 matches and disappear in Insert mode, after `:s` or after `:set hlsearch`. An invalid pattern keeps the last valid highlights.
+- After a focus change or mouse click, search highlights and Visual blocks may stay in place until the next keystroke.
 - `Ctrl-R {register}` is not available in the command line.
 
 **Different from Vim**
@@ -89,7 +86,7 @@ Unit tests cover the rest of the engine: registers, marks, macros, text objects,
 - After `Esc`, `Shift+Left` starts a native selection. Release `Shift` and press `Left` or `h` to extend it in visual mode. Repeating `Shift+Left` leaves the selection unchanged.
 - `k` on the first line of a single-line prompt moves the caret to column 0, where Vim keeps the column.
 - `U` has no equivalent and shows "Not supported". `z` commands are not supported.
-- Search has no incremental highlight, and `*` and `#` show no echo because the engine keeps their pattern in its own syntax.
+- `*` and `#` do not echo the search pattern in the message row.
 - `:s` reports "Found N matches…", which is the engine's wording.
 - `Ctrl-D`, `Ctrl-U`, `Ctrl-F` and `Ctrl-B` move the caret but do not scroll. `Ctrl-E` and `Ctrl-Y` do nothing.
 - File and window commands (`:q`, `:e`, splits, folds) do nothing useful.
@@ -110,7 +107,8 @@ npm run typecheck
 npm run build:rune
 npm run build:engine-bundle
 npm run check:psychoscript
-e2e-rune/run.sh       # needs the patched Desktop binary, see docs/rune-fork.md
+export FORK=/path/to/opencode/packages/desktop
+BIN="$FORK/target/release-thin/opencode-desktop" e2e-rune/run.sh
 ```
 
 Source layout:
