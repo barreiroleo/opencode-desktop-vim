@@ -14,9 +14,9 @@ export interface DecorModel {
   shown: ComposerDecorations
   /** What came outside a key. */
   pushed: ComposerDecorations[]
-  /** Whether a flash end is waiting. */
+  /** Whether a flash end or a paint after a passed key is waiting. */
   pending(): boolean
-  /** Lets the flash end now. */
+  /** Runs the waiting paint now. */
   fire(): void
 }
 
@@ -47,7 +47,7 @@ export function createControllerRig(text = "", options: RigOptions & { guarded?:
       const insert = engine.mode() === "insert"
       const result = controller.onKey(key, host.view())
       host.apply(result)
-      if (result.decor) decor.model.shown = result.decor
+      if (result.consume && result.decor) decor.model.shown = result.decor
       if (!result.consume && insert) host.nativeKey(key)
       else if (!result.consume) passed.push(key.key)
       await flush(TICKS)

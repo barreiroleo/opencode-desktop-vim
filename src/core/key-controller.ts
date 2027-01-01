@@ -98,7 +98,10 @@ export class KeyController {
     this.sync(seen)
     const result = this.run(this.route(key, seen), key)
     // A key the host lets through may edit natively, which drops the decorations after this result.
-    if (!result.consume) this.decor?.invalidate()
+    if (!result.consume) {
+      this.decor?.invalidate()
+      if (result.decor) this.decor?.showAfterKey(result.decor)
+    }
     this.left = this.host.position()
     this.paint(result)
     this.publish()
@@ -192,15 +195,12 @@ export class KeyController {
     return this.paintWish(visual, yank)
   }
 
-  /** A key the host lets through cannot carry decorations, so a change reaches it directly. */
+  /** Adds what the key changed in the decorations. `onKey` sends them after the event when the key passes. */
   private decorated(result: KeyResult, wish: DecorationWish | undefined): KeyResult {
     // The host drops the decorations when it applies a text change, before it paints the ones of this result.
     if (result.consume && (result.ops.length || result.action)) this.decor?.invalidate()
     const decor = wish && this.decor?.update(wish)
-    if (!decor) return result
-    if (result.consume) return { ...result, decor }
-    this.deps.decorations?.push(decor)
-    return result
+    return decor ? { ...result, decor } : result
   }
 
   /** Tells the engine about a caret or text the user changed without it. In insert mode the host owns both. */

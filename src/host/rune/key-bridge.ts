@@ -9,6 +9,7 @@ export interface RuneKeyEvent {
   alt: boolean
   meta: boolean
   popoverOpen?: boolean
+  bufferedWrites?: boolean
   anchor?: number
   focus?: number
 }

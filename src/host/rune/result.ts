@@ -1,7 +1,7 @@
 import type { ComposerAction, ComposerDecorations, KeyResult } from "../../core/key-result"
 import type { Key } from "../../core/ports"
 
-/** The shape of the host's ComposerKeyResult. */
+/** The edit plan also serves as the return value on hosts without buffered writes. */
 export interface RuneKeyResult {
   consume: true
   ops: KeyResult["ops"]

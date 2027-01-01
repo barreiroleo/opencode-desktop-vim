@@ -14,8 +14,8 @@ In `/mnt/shared/develop/opencode`, fetch `upstream`. Rebase `feat/composer-edits
 
 1. Check each branch with `cargo check --locked -p opencode-desktop --features browser`.
 2. Create a temporary branch from `upstream/dev`. Merge the three branches in the order listed, using `git merge --no-ff` for each.
-3. Keep server, session and plugin instance checks on deferred writes. Apply `ops` and `decor` synchronously in key handlers.
-4. Regenerate the combined plugin contract with `cargo run --locked -p opencode-plugin-spec -- --write`.
+3. Keep the `composer_write` implementation from keys and the server, route and VM checks. Merge the service methods and module declarations. Put any new behaviour in the owning PR.
+4. Regenerate the contract after each merge with `cargo run --locked -p opencode-plugin-spec -- --write`. Verify that the combined API is the union of the three branches.
 
 From `packages/desktop`, resolve the browser pins in Bash:
 

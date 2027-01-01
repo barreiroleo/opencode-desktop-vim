@@ -37,7 +37,7 @@ const defaultSchedule: Schedule = (fn, ms) => {
  *
  * Invariants:
  * - The host starts with nothing painted, and `clear` leaves nothing painted.
- * - Every `update`, `clear` and `invalidate` cancels the pending flash end, so a timer that fires is always for the latest paint.
+ * - Every `update`, `clear` and `invalidate` cancels the pending paint, so a timer that fires is always for the latest paint.
  * - The host drops what it paints whenever the text changes. After `invalidate` the next `update` always answers.
  */
 export class Decorations {
@@ -55,7 +55,7 @@ export class Decorations {
   update(wish: DecorationWish): ComposerDecorations | undefined {
     this.stop()
     const decor = build(wish)
-    if (wish.yank.length) this.flashEnd(build({ ...wish, yank: [] }))
+    if (wish.yank.length) this.paintLater(build({ ...wish, yank: [] }), YANK_FLASH_MS)
     if (same(this.shown, decor)) return undefined
     this.shown = decor
     return decor
@@ -82,14 +82,21 @@ export class Decorations {
     this.push({})
   }
 
-  private flashEnd(after: ComposerDecorations) {
+  /** Paints after a key the host lets through, because the host discards what a handler writes when it passes. */
+  showAfterKey(decor: ComposerDecorations) {
+    this.stop()
+    this.shown = undefined
+    this.paintLater(decor, 0)
+  }
+
+  private paintLater(decor: ComposerDecorations, ms: number) {
     const token = this.generation
     this.cancel = this.schedule(() => {
       if (token !== this.generation) return
       this.cancel = undefined
-      this.shown = after
-      this.push(after)
-    }, YANK_FLASH_MS)
+      this.shown = decor
+      this.push(decor)
+    }, ms)
   }
 
   private stop() {

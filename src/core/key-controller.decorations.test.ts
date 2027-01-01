@@ -89,6 +89,15 @@ describe("KeyController decorations", () => {
     expect(rig.decor.pushed).toEqual([])
   })
 
+  it("ends the flash after a key the host lets through, once its event is over", async () => {
+    const rig = rigFor("hello world")
+    await rig.press("yw")
+    await rig.press("<Esc>")
+    expect(rig.decor.pushed).toEqual([])
+    rig.decor.fire()
+    expect(rig.decor.shown).toEqual({ block: true })
+  })
+
   it("does not flash with yankFlash off", async () => {
     const rig = rigFor("hello world", { yankFlash: false })
     await rig.press("yw")
