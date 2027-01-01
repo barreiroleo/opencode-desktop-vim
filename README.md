@@ -7,7 +7,7 @@ Edit prompts in OpenCode Desktop with Vim’s Normal, Insert, Replace and Visual
 >
 > For Electron-based OpenCode Desktop 2.4.x, use [`master`](https://github.com/barreiroleo/opencode-desktop-vim/tree/master).
 
-https://github.com/user-attachments/assets/5e7a95f7-f753-44da-a54f-ce3326677688
+https://github.com/user-attachments/assets/c89b1c4e-2faf-4dee-befd-92642beca3fd
 
 ## Install
 
