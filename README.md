@@ -78,6 +78,7 @@ Unit tests also cover registers, marks, macros, text objects and Insert mode sho
 - Search highlights stop at 500 matches and disappear in Insert mode, after `:s` or after `:set hlsearch`. An invalid pattern keeps the last valid highlights.
 - After a focus change or mouse click, search highlights and Visual blocks may stay in place until the next keystroke.
 - `Ctrl-R {register}` is not available in the command line.
+- In Visual block mode, `Ctrl-A` and `Ctrl-X` change only the number on the cursor line and keep the selection. `Ctrl-A` in Visual line mode and `g Ctrl-A` in Visual block mode do nothing.
 
 **Different from Vim**
 
