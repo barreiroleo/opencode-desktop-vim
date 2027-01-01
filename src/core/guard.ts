@@ -14,7 +14,7 @@ export interface GuardDeps {
   feedback?: Feedback
 }
 
-const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined, commandLine: () => undefined }
+const SILENT: Feedback = { message: () => undefined, keys: () => undefined, oneShot: () => undefined, notice: () => undefined, commandLine: () => undefined }
 const NO_CLIPBOARD: Clipboard = { read: async () => "", write: async () => undefined }
 
 /**
@@ -87,6 +87,7 @@ export class GuardedEngine implements VimEngine {
     const key = normalize(raw)
     const result = this.inner.mode() === "insert" ? this.insert(key, host) : this.normal(key, host)
     this.feedback.oneShot(this.oneShot.active)
+    this.feedback.notice(this.inner.notice?.() ?? "")
     return result
   }
 
@@ -103,6 +104,7 @@ export class GuardedEngine implements VimEngine {
   reset(): void {
     this.clear()
     this.inner.reset()
+    this.feedback.notice("")
   }
 
   private clear() {

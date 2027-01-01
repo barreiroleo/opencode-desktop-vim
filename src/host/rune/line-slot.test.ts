@@ -3,7 +3,7 @@ import { readConfig } from "../../config"
 import type { StatusView } from "../../core/status"
 import { registerLineSlots } from "./line-slot"
 
-const IDLE: StatusView = { mode: "normal", keys: "", message: "", oneShot: false, commandLine: undefined }
+const IDLE: StatusView = { mode: "normal", keys: "", message: "", notice: "", oneShot: false, commandLine: undefined }
 const ui = {
   text: (text: string, ...props: any[]) => ({ text, props }),
   row: (...args: any[]) => ({ row: args.at(-1) }),

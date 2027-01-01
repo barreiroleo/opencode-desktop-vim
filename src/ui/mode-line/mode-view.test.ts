@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest"
 import type { StatusView } from "../../core/status"
 import { modeView } from "./mode-view"
 
-const view = (change: Partial<StatusView> = {}): StatusView => ({ mode: "normal", keys: "", message: "", oneShot: false, commandLine: undefined, ...change })
+const view = (change: Partial<StatusView> = {}): StatusView => ({ mode: "normal", keys: "", message: "", notice: "", oneShot: false, commandLine: undefined, ...change })
 
 describe("modeView tone", () => {
   it("follows the mode, with every visual mode sharing one", () => {

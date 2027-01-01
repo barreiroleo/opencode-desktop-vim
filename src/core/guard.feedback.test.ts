@@ -66,3 +66,25 @@ describe("undo messages", () => {
     expect(rig.messages).toEqual([])
   })
 })
+
+describe("recording notice", () => {
+  it("stays in normal and insert mode until q ends the recording", async () => {
+    const rig = createGuardRig("a\nb", { cursor: 0 })
+    await rig.press("qa")
+    expect(rig.notices.at(-1)).toBe("recording @a")
+    await rig.press("I- ")
+    expect(rig.notices.at(-1)).toBe("recording @a")
+    await rig.press("<Esc>jq")
+    expect(rig.notices.at(-1)).toBe("")
+    expect(rig.messages).toEqual([])
+    await rig.press("@a")
+    expect(rig.host.snapshot().text).toBe("- a\n- b")
+  })
+
+  it("goes away when the engine resets", async () => {
+    const rig = createGuardRig("a", { cursor: 0 })
+    await rig.press("qa")
+    rig.guard.reset()
+    expect(rig.notices.at(-1)).toBe("")
+  })
+})

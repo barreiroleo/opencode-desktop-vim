@@ -92,6 +92,8 @@ export interface VimEngine {
   searchSpans?(): readonly Span[]
   /** The command line being typed, if the engine runs one. While it is open the engine gets every key. */
   commandLine?(): CommandLineView | undefined
+  /** What stays on screen until the engine ends it, such as `recording @a`. Empty when nothing does. */
+  notice?(): string
   /** The editor lost focus. */
   suspend(): void
   /** Forgets all state and returns to the default mode. */

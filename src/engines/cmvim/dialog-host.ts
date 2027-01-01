@@ -16,6 +16,8 @@ export interface DialogDeps {
 /** The prompt the core opened for `:`, `/` or `?`, if one is open. Keys go to it instead of the core. */
 export class DialogHost {
   private current: CommandLine | undefined
+  /** What the core shows until it closes it, such as `recording @a`. Empty when nothing is. */
+  notice = ""
 
   constructor(private readonly deps: DialogDeps) {}
 
@@ -27,11 +29,11 @@ export class DialogHost {
     return this.isOpen ? this.current!.view() : undefined
   }
 
-  /** The core's `openDialog`. A dialog without a key handler is a message. */
+  /** The core's `openDialog`. A dialog without a key handler is a notice. */
   open(template: any, callback: any, options: any): (value?: string) => void {
     if (!options?.onKeyDown) {
-      this.deps.notify(template?.textContent ?? "")
-      return () => {}
+      this.notice = template?.textContent ?? ""
+      return () => void (this.notice = "")
     }
     const prefix = template?.querySelector?.("span")?.textContent ?? ""
     this.current = new CommandLine(prefix, callback, options, (fn) => this.deps.operate(fn), (p, v) => this.deps.submitted(p, v), () => this.deps.resetHistory(prefix))

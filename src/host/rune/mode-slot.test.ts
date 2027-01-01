@@ -6,7 +6,7 @@ import type { StatusView } from "../../core/status"
 function setup() {
   let slot: any
   const ctx = { AddSlot: (s: unknown) => (slot = s) } as any
-  const state = { view: { mode: "insert", keys: "", message: "", oneShot: false } as StatusView, version: 0 }
+  const state = { view: { mode: "insert", keys: "", message: "", notice: "", oneShot: false } as StatusView, version: 0 }
   const changed = { Version: () => state.version } as any
   registerModeSlot(ctx, { changed, enabled: () => true, view: () => state.view, config: readConfig({}), ui: { text: (text: string) => ({ text }) } })
   // A memo that returns its cached result while the key is unchanged, as the host's does.

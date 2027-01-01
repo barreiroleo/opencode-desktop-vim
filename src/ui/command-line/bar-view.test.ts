@@ -1,11 +1,11 @@
 import { describe, expect, it } from "vitest"
 import { barView } from "./bar-view"
 
-const line = (value: string, cursor: number, prefix = ":") => barView({ commandLine: { prefix, value, cursor }, message: "" })
+const line = (value: string, cursor: number, prefix = ":") => barView({ commandLine: { prefix, value, cursor }, message: "", notice: "" })
 
 describe("barView", () => {
   it("is hidden without a command line or message", () => {
-    expect(barView({ commandLine: undefined, message: "" })).toBeUndefined()
+    expect(barView({ commandLine: undefined, message: "", notice: "" })).toBeUndefined()
   })
 
   it("splits the line around the caret, with the prefix before it", () => {
@@ -14,8 +14,14 @@ describe("barView", () => {
     expect(line("", 0, "/")).toEqual({ kind: "line", before: "/", at: "", after: "" })
   })
 
+  it("shows a notice under a message", () => {
+    const view = { commandLine: undefined, notice: "recording @a" }
+    expect(barView({ ...view, message: "" })).toEqual({ kind: "message", text: "recording @a" })
+    expect(barView({ ...view, message: "E486" })).toEqual({ kind: "message", text: "E486" })
+  })
+
   it("shows a message when no command line is open, and the command line over a message", () => {
-    expect(barView({ commandLine: undefined, message: "Pattern not found: x" })).toEqual({ kind: "message", text: "Pattern not found: x" })
-    expect(barView({ commandLine: { prefix: ":", value: "", cursor: 0 }, message: "old" })?.kind).toBe("line")
+    expect(barView({ commandLine: undefined, message: "Pattern not found: x", notice: "" })).toEqual({ kind: "message", text: "Pattern not found: x" })
+    expect(barView({ commandLine: { prefix: ":", value: "", cursor: 0 }, message: "old", notice: "" })?.kind).toBe("line")
   })
 })

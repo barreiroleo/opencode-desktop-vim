@@ -6,6 +6,8 @@ export type StatusMode = Mode | "replace"
 export interface Feedback {
   /** A transient message, e.g. an unsupported command. */
   message(text: string): void
+  /** What stays until it is replaced by an empty text, e.g. `recording @a`. */
+  notice(text: string): void
   /** The keys of a command waiting for more, like Vim's showcmd. Empty when none is. */
   keys(text: string): void
   /** Insert mode is suspended for one normal command (Ctrl-O). */
@@ -18,6 +20,7 @@ export interface StatusView {
   mode: StatusMode
   keys: string
   message: string
+  notice: string
   oneShot: boolean
   commandLine: CommandLineView | undefined
 }
@@ -43,7 +46,7 @@ export class StatusLine implements Feedback {
     private readonly onChange: (view: StatusView) => void,
     private readonly schedule: (fn: () => void, ms: number) => () => void = defaultSchedule,
   ) {
-    this.view = { mode, keys: "", message: "", oneShot: false, commandLine: undefined }
+    this.view = { mode, keys: "", message: "", notice: "", oneShot: false, commandLine: undefined }
   }
 
   get current(): StatusView {
@@ -60,6 +63,10 @@ export class StatusLine implements Feedback {
 
   oneShot(active: boolean) {
     this.update({ oneShot: active })
+  }
+
+  notice(text: string) {
+    this.update({ notice: text })
   }
 
   /** Opening a command line clears the message line, as in Vim. */

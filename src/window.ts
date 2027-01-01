@@ -22,7 +22,7 @@ const DEFAULT_MODE = "insert"
 
 export const setup: Plugin.Setup<typeof declarations> = (ctx) => {
   const config = readConfig(ctx.options)
-  const [view, setView] = createSignal<StatusView>({ mode: DEFAULT_MODE, keys: "", message: "", oneShot: false, commandLine: undefined })
+  const [view, setView] = createSignal<StatusView>({ mode: DEFAULT_MODE, keys: "", message: "", notice: "", oneShot: false, commandLine: undefined })
   const status = new StatusLine(DEFAULT_MODE, setView)
   const overlay = new DomOverlay()
   const bar = new CommandLineBar(window, () => ctx.appearance.font("mono"))

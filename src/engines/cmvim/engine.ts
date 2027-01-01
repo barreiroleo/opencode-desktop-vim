@@ -136,6 +136,10 @@ export class CmVimEngine implements VimEngine {
     return this.dialogs.view()
   }
 
+  notice(): string {
+    return this.dialogs.notice
+  }
+
   register(name: string): string | undefined {
     return this.session.Vim.getRegisterController().registers[name]?.toString() || undefined
   }
@@ -176,6 +180,7 @@ export class CmVimEngine implements VimEngine {
 
   reset(): void {
     this.dialogs.cancel()
+    this.dialogs.notice = ""
     this.highlight = new SearchHighlight()
     this.puts.cancel()
     this.yankFlash.flash.cancel()
